@@ -70,18 +70,19 @@ final class Store: ObservableObject {
     var priceText: String? { product?.displayPrice }
 }
 
-/// Asks for a rating only right after a delight moment (a second person was greeted, or the character landed in
-/// the well), after at least three such moments, at most once per version and never more than every four months.
+/// Asks for a rating only after a real success: at least 30 seconds of head-tracked viewing this session, plus either
+/// a delight moment (a second person greeted, a landing in the well) or a longer watch. Never on the first launch,
+/// at most once per version and never more than every four months.
 enum ReviewGate {
     static func delight() {
         let d = UserDefaults.standard
         d.set(d.integer(forKey: "delights") + 1, forKey: "delights")
     }
 
-    static func shouldAsk() -> Bool {
-        guard !ShotsTour.active else { return false }
+    static func shouldAsk(watched: Double) -> Bool {
+        guard !ShotsTour.active, watched >= 30 else { return false }
         let d = UserDefaults.standard
-        guard d.integer(forKey: "delights") >= 3, d.integer(forKey: "launches") >= 2 else { return false }
+        guard d.integer(forKey: "launches") >= 2, d.integer(forKey: "delights") >= 1 || watched >= 45 else { return false }
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         if d.string(forKey: "reviewVersion") == version { return false }
         let last = d.double(forKey: "reviewAskedAt")

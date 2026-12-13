@@ -155,8 +155,9 @@ def compose_stage(raw_path, meta_path, title, sub, out, rotate):
     win_w, win_h = m['size']
     fx, fy, fw, fh = m['fold']
     s = raw.size[0] / win_w
-    upper_img = raw.crop((0, 0, raw.size[0], int(fy * s)))
-    lower_img = raw.crop((0, int((fy + fh) * s), raw.size[0], raw.size[1]))
+    mid = fy + fh / 2   # the app splits the halves in the middle of the fold strip
+    upper_img = raw.crop((0, 0, raw.size[0], int(mid * s)))
+    lower_img = raw.crop((0, int(mid * s), raw.size[0], raw.size[1]))
     hinge = math.radians(m['hinge'])
     uw, uh = m['upper']
     lw, lh = m['lower']

@@ -36,6 +36,8 @@ struct RootView: View {
     @State private var controlsVisible = true
     @State private var cameraCard = false
     @State private var cameraCardDismissed = false
+    @AppStorage("guideSeen") private var guideSeen = false
+    @State private var showGuide = false
     @State private var hintText: String?
     @AppStorage("debugUnlocked") private var debugUnlocked = false
     @State private var showDebug = false
@@ -68,7 +70,7 @@ struct RootView: View {
     private func sheetContent(_ s: Sheet) -> some View {
         switch s {
         case .picker(let tab): PickerSheet(tab: tab, sheet: $sheet)
-        case .settings: SettingsSheet(sheet: $sheet, showDebug: $showDebug)
+        case .settings: SettingsSheet(sheet: $sheet, showDebug: $showDebug, showGuide: $showGuide)
         case .paywall: PaywallSheet(sheet: $sheet)
         }
     }
@@ -93,7 +95,10 @@ struct RootView: View {
         .onChange(of: engine.shotSheet) { _, s in sheet = s }
         .task {
             if ShotsTour.active { return }
-            try? await Task.sleep(nanoseconds: 2_600_000_000)
+            // Let the friend appear first, then the short guide (first launch) or the camera card (later launches).
+            try? await Task.sleep(nanoseconds: 1_400_000_000)
+            if !guideSeen { withAnimation(.spring(duration: 0.5)) { showGuide = true }; return }
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
             if engine.tracking == .needsPermission && !cameraCardDismissed { withAnimation(.spring(duration: 0.5)) { cameraCard = true } }
         }
         .task {
@@ -101,7 +106,7 @@ struct RootView: View {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
                 let idle = Date().timeIntervalSince(lastTouch) > 6
-                if idle == controlsVisible && sheet == nil && !cameraCard && !showDebug && !ShotsTour.active {
+                if idle == controlsVisible && sheet == nil && !cameraCard && !showGuide && !showDebug && !ShotsTour.active {
                     withAnimation(.easeInOut(duration: 0.6)) { controlsVisible = !idle }
                 }
             }
@@ -141,8 +146,20 @@ struct RootView: View {
                     .padding(.horizontal, 30)
                     .transition(.opacity)
             }
+            if !ShotsTour.active && !showGuide {
+                TrackingHint(guideSeen: guideSeen)
+            }
             Spacer()
-            if cameraCard {
+            if showGuide {
+                GuideView(done: {
+                    withAnimation(.spring(duration: 0.4)) { showGuide = false }
+                    guideSeen = true
+                    cameraCardDismissed = true
+                })
+                .padding(.horizontal, 20)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+            if cameraCard && !showGuide {
                 CameraCard(allow: {
                     withAnimation { cameraCard = false }
                     cameraCardDismissed = true
@@ -158,7 +175,7 @@ struct RootView: View {
                 DebugPanel(close: { showDebug = false })
                     .padding(.horizontal, 12)
                     .transition(.move(edge: .bottom))
-            } else if !ShotsTour.hideControls {
+            } else if !ShotsTour.hideControls && !showGuide {
                 controls
                     .opacity(controlsVisible ? 1 : 0)
                     .allowsHitTesting(controlsVisible)

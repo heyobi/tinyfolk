@@ -25,6 +25,12 @@ final class Engine: ObservableObject {
     @Published private(set) var diagnostics = ""
     @Published private(set) var hasHinge = false
     @Published var askReview = false
+    /// The camera runs but has not seen a face for a few seconds (shown as a gentle hint).
+    @Published private(set) var cantSeeViewer = false
+    /// Seconds a real (camera-tracked) viewer has watched in this session.
+    private(set) var watchedSeconds: Double = 0
+    private var noFaceFor: Double = 0
+    private var reviewChecked = false
     /// True while iOS shows our companion on the iPhone Duo outer display.
     @Published var outerDisplay = false
     /// Sheet the screenshot tour wants open.
@@ -188,9 +194,10 @@ final class Engine: ObservableObject {
         if stageMode, let fold = g.fold, fold.width > fold.height, fold.minY > 40, H - Float(fold.maxY) > 40 {
             pose = .stage
             let angle = Float(effectiveHinge ?? 110)
-            let upperH = Float(fold.minY), lowerH = H - Float(fold.maxY)
+            // Both halves meet in the middle of the fold strip, so the strip itself is drawn too (no dark line).
+            let upperH = Float(fold.midY), lowerH = H - Float(fold.midY)
             let surfaces = DisplayLayout.stage(hingeDegrees: angle, upper: SIMD2(W / ppm, upperH / ppm), lower: SIMD2(W / ppm, lowerH / ppm),
-                                        gap: Float(fold.height) / 2 / ppm)
+                                        gap: 0)
             if posture != pose { posture = pose }
             return SurfaceLayout(presentation: .stage, upper: surfaces.upper, lower: surfaces.lower, screen: SIMD2(W / ppm, H / ppm))
         }
@@ -226,10 +233,10 @@ final class Engine: ObservableObject {
         let c = cameraPoint()
         let W = g.size.width, H = g.size.height
         if l.presentation == .stage, let fold = g.fold, let upper = l.upper {
-            if c.y < fold.minY {
-                return CameraMount.eye(local, on: upper, u: Float(c.x / W), v: Float((fold.minY - c.y) / max(fold.minY, 1)))
+            if c.y < fold.midY {
+                return CameraMount.eye(local, on: upper, u: Float(c.x / W), v: Float((fold.midY - c.y) / max(fold.midY, 1)))
             }
-            return CameraMount.eye(local, on: l.lower, u: Float(c.x / W), v: Float((H - c.y) / max(H - fold.maxY, 1)))
+            return CameraMount.eye(local, on: l.lower, u: Float(c.x / W), v: Float((H - c.y) / max(H - fold.midY, 1)))
         }
         return CameraMount.eye(local, on: l.lower, u: Float(c.x / W), v: Float(1 - c.y / H))
     }
@@ -289,10 +296,25 @@ final class Engine: ObservableObject {
         if count != viewerCount { viewerCount = count }
         for e in events { handle(e) }
 
+        // How the real viewing goes: time watched with tracking, and whether the camera has lost the viewer.
+        let realViewer = !simulate && tracking == .running && viewers.primary?.confirmed == true
+        if realViewer { watchedSeconds += Double(dt); noFaceFor = 0 } else if tracking == .running && !simulate { noFaceFor += Double(dt) } else { noFaceFor = 0 }
+        let lost = noFaceFor > (cantSeeViewer ? 1.5 : 4) && !ShotsTour.active
+        if lost != cantSeeViewer { cantSeeViewer = lost }
+        // A rating is asked only after a real success: the hologram has been watched with tracking for a while.
+        if !reviewChecked && watchedSeconds >= 45 {
+            reviewChecked = true
+            if ReviewGate.shouldAsk(watched: watchedSeconds) { after(2) { self.askReview = true } }
+        }
+
         // The rendering eye.
         let neutral = neutralEye(l.presentation)
         var fallback = neutral
-        if l.presentation.isWindow, let tilt = motion.tiltEye(neutral: neutral) { fallback = tilt }
+        var tilted = false
+        if l.presentation.isWindow, let tilt = motion.tiltEye(neutral: neutral) { fallback = tilt; tilted = true }
+        // Nobody seen and nothing tilting (a Duo standing still, or no camera): the view drifts slowly around the
+        // scene like a turntable, so the depth still shows instead of a frozen flat picture.
+        if !tilted || l.presentation == .stage { fallback += Self.idleSway(t: t, presentation: l.presentation) }
         let fb = fallbackEye.step(to: fallback, dt: dt)
         let target: SIMD3<Float>
         if let p = viewers.primary, p.confirmed {
@@ -304,6 +326,14 @@ final class Engine: ObservableObject {
         let attention = viewers.attention.flatMap { $0.confirmed ? $0.position : nil }
         let smoothEye = eyeSmooth.step(to: renderEye, dt: dt)
         world.update(t: t, dt: dt, eye: smoothEye, attention: attention, beat: musicOn ? Synth.shared.beat : nil)
+    }
+
+    /// Slow figure-of-eight drift of the eye when no viewer is tracked (metres, in the presentation's frame).
+    nonisolated static func idleSway(t: Double, presentation p: Presentation) -> SIMD3<Float> {
+        let a: Float = p == .stage ? 0.08 : 0.05
+        let x = a * Float(sin(t * 2 * .pi / 11))
+        let y = a * 0.3 * Float(sin(t * 2 * .pi / 7.3))
+        return SIMD3(x, y, 0)
     }
 
     private func neutralEye(_ p: Presentation) -> SIMD3<Float> {
@@ -334,7 +364,7 @@ final class Engine: ObservableObject {
         case .secondArrived:
             world.greetNewcomer()
             ReviewGate.delight()
-            if ReviewGate.shouldAsk() { after(3) { self.askReview = true } }
+            if !reviewChecked && ReviewGate.shouldAsk(watched: watchedSeconds) { reviewChecked = true; after(3) { self.askReview = true } }
         case .left, .primaryChanged:
             break
         }

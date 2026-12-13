@@ -57,6 +57,34 @@
         }
       }
     },
+    "A window into a little box": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Küçük bir kutuya açılan pencere"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una ventana a una cajita"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma janela para uma caixinha"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Fenster in eine kleine Kiste"
+          }
+        }
+      }
+    },
     "About": {
       "localizations": {
         "tr": {
@@ -137,6 +165,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bossa Lumen, Greensleeves, The Entertainer und Wiegenlied."
+          }
+        }
+      }
+    },
+    "Can't see you. Face the screen, with some light on your face.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seni göremiyorum. Ekrana dön, yüzüne biraz ışık gelsin."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No te veo. Mira la pantalla, con algo de luz en la cara."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não estou vendo você. Olhe para a tela, com um pouco de luz no rosto."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich sehe dich nicht. Schau zum Bildschirm, mit etwas Licht im Gesicht."
           }
         }
       }
@@ -505,6 +561,34 @@
         }
       }
     },
+    "Hold it at arm's length and the screen becomes a window into a tiny diorama. Lay it flat to look down into a well.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kol mesafesinde tut; ekran minik bir dioramaya açılan pencere olur. Düz yatırınca bir kuyuya yukarıdan bakarsın."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sostenlo a la distancia de tu brazo y la pantalla se vuelve una ventana a un diorama diminuto. Acuéstalo para mirar dentro de un pozo."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segure à distância do braço e a tela vira uma janela para um diorama minúsculo. Deite o aparelho para olhar dentro de um poço."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte es auf Armlänge, und der Bildschirm wird zum Fenster in ein winziges Diorama. Leg es flach hin, um in einen Brunnen zu schauen."
+          }
+        }
+      }
+    },
     "Holo Studio": {
       "localizations": {
         "tr": {
@@ -529,6 +613,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Holo-Studio"
+          }
+        }
+      }
+    },
+    "How to look at it": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nasıl bakılır"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo mirarlo"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Como olhar"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So schaust du hin"
           }
         }
       }
@@ -617,6 +729,34 @@
         }
       }
     },
+    "Let it see you": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seni görebilsin"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deja que te vea"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deixe que ele veja você"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lass dich sehen"
+          }
+        }
+      }
+    },
     "More friends, stages and music with Tinyfolk Pro": {
       "localizations": {
         "tr": {
@@ -669,6 +809,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Musik"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İleri"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siguiente"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próximo"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter"
           }
         }
       }
@@ -837,6 +1005,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Einmal zahlen, für immer deins. Mit der Familie geteilt. Kein Abo, keine Werbung."
+          }
+        }
+      }
+    },
+    "Open iPhone Duo about halfway and set it on a table, the fold running across. Your friend stands on the fold.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone Duo'yu yarıya kadar aç ve katlama çizgisi yatay olacak şekilde masaya koy. Arkadaşın katlama çizgisinde durur."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre el iPhone Duo hasta la mitad y ponlo en una mesa, con el pliegue de lado a lado. Tu amigo se para en el pliegue."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abra o iPhone Duo até a metade e coloque na mesa, com a dobra na horizontal. O seu amigo fica na dobra."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klapp das iPhone Duo etwa halb auf und stell es auf den Tisch, der Falz quer. Dein Freund steht auf dem Falz."
           }
         }
       }
@@ -1121,6 +1317,62 @@
         }
       }
     },
+    "Sit right in front": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tam karşısına otur"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siéntate justo enfrente"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fique bem na frente"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setz dich direkt davor"
+          }
+        }
+      }
+    },
+    "Skip": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geç"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omitir"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pular"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überspringen"
+          }
+        }
+      }
+    },
     "Stages": {
       "localizations": {
         "tr": {
@@ -1145,6 +1397,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bühnen"
+          }
+        }
+      }
+    },
+    "Stand it like a tiny laptop": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Küçük bir dizüstü gibi koy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ponlo como una laptop diminuta"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deixe como um notebook minúsculo"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stell es auf wie einen winzigen Laptop"
           }
         }
       }
@@ -1205,6 +1485,34 @@
         }
       }
     },
+    "The 3D is drawn for your eyes, about an arm's length away. Move your head slowly to look around. One person at a time gets the true view.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3B görüntü, yaklaşık bir kol mesafesinden bakan gözlerine göre çizilir. Etrafına bakmak için başını yavaşça oynat. Gerçek görüntüyü aynı anda tek kişi görür."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El 3D se dibuja para tus ojos, a la distancia de un brazo. Mueve la cabeza despacio para mirar alrededor. Solo una persona a la vez ve la vista real."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O 3D é desenhado para os seus olhos, à distância de um braço. Mexa a cabeça devagar para olhar ao redor. Só uma pessoa por vez vê a imagem certa."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das 3D wird für deine Augen gezeichnet, etwa eine Armlänge entfernt. Beweg den Kopf langsam, um dich umzusehen. Nur eine Person sieht jeweils das echte Bild."
+          }
+        }
+      }
+    },
     "The App Store is not reachable right now. Try again later.": {
       "localizations": {
         "tr": {
@@ -1257,6 +1565,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Frontkamera findet, wo deine Augen sind – bei bis zu zwei Personen –, damit die Szene aus deinem Blickwinkel gezeichnet wird. Bilder werden auf diesem Gerät ausgewertet und sofort verworfen: Nichts wird aufgenommen, gespeichert oder gesendet. Ohne Kamera sorgt Neigen des Telefons für eine sanftere Tiefe."
+          }
+        }
+      }
+    },
+    "The front camera finds your eyes; nothing is recorded or sent. Keep some light on your face so it does not lose you.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ön kamera gözlerini bulur; hiçbir şey kaydedilmez ya da gönderilmez. Seni kaybetmemesi için yüzüne biraz ışık gelsin."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La cámara frontal encuentra tus ojos; nada se graba ni se envía. Ten algo de luz en la cara para que no te pierda."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A câmera frontal encontra os seus olhos; nada é gravado ou enviado. Deixe um pouco de luz no rosto para ele não perder você."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Frontkamera findet deine Augen; nichts wird aufgenommen oder gesendet. Etwas Licht im Gesicht hilft, dass sie dich nicht verliert."
           }
         }
       }
@@ -1621,6 +1957,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dreh das iPhone Duo auf die Seite und stell es halb geöffnet auf, wie einen winzigen Laptop."
+          }
+        }
+      }
+    },
+    "Turn on head tracking for true 3D": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerçek 3B için kafa takibini aç"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa el seguimiento de la cabeza para un 3D real"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ative o rastreamento da cabeça para o 3D real"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head Tracking für echtes 3D einschalten"
           }
         }
       }

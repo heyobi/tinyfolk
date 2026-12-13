@@ -85,8 +85,9 @@ final class HoloView: UIView {
         shownSize = bounds.size
         if p == .stage, let f = fold {
             upperView.isHidden = false
-            upperView.frame = CGRect(x: 0, y: 0, width: bounds.width, height: f.minY)
-            lowerView.frame = CGRect(x: 0, y: f.maxY, width: bounds.width, height: bounds.height - f.maxY)
+            // Split in the middle of the fold strip: the strip is screen too, and leaving it empty showed as a dark line.
+            upperView.frame = CGRect(x: 0, y: 0, width: bounds.width, height: f.midY)
+            lowerView.frame = CGRect(x: 0, y: f.midY, width: bounds.width, height: bounds.height - f.midY)
         } else {
             upperView.isHidden = true
             lowerView.frame = bounds

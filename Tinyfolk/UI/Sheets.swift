@@ -152,6 +152,7 @@ struct SettingsSheet: View {
     @EnvironmentObject var store: Store
     @Binding var sheet: Sheet?
     @Binding var showDebug: Bool
+    @Binding var showGuide: Bool
     @AppStorage("haptics") private var haptics = true
     @AppStorage("debugUnlocked") private var debugUnlocked = false
     @State private var versionTaps = 0
@@ -192,6 +193,7 @@ struct SettingsSheet: View {
                     if let m = store.message { Text(m) }
                 }
                 Section("How to use") {
+                    Button { showGuide = true; sheet = nil } label: { Label("How to look at it", systemImage: "questionmark.circle") }
                     Label("On iPhone Duo, stand it half open like a tiny laptop: the friend stands on the fold, in front of you.", systemImage: "laptopcomputer")
                     Label("Open iPhone Duo all the way flat for a surprise.", systemImage: "gift")
                     Label("On other iPhones and iPad, the screen becomes a window into a little box. Lay it flat to look down into a well.", systemImage: "square.3.layers.3d")

@@ -137,4 +137,26 @@ final class ProjectionTests: XCTestCase {
         XCTAssertEqual(e.y, 0.08, accuracy: 1e-5)
         XCTAssertEqual(e.z, 0.3, accuracy: 1e-5)
     }
+
+    // MARK: Fixes for 1.0.1
+
+    /// The halves meet in the middle of the fold strip: the upper image's bottom edge and the lower image's top edge
+    /// are the same physical line, so nothing is left undrawn between them.
+    func testHalvesMeetWithoutGap() {
+        let (upper, lower) = DisplayLayout.stage(hingeDegrees: 110, upper: SIMD2(0.111, 0.0795), lower: SIMD2(0.111, 0.0795), gap: 0)
+        XCTAssertEqual(simd_distance(upper.point(0, 0), lower.point(0, 1)), 0, accuracy: 1e-6)
+        XCTAssertEqual(simd_distance(upper.point(1, 0), lower.point(1, 1)), 0, accuracy: 1e-6)
+    }
+
+    /// With nobody tracked, the eye keeps drifting so the depth stays visible (no frozen flat picture).
+    func testIdleSwayMoves() {
+        let xs = stride(from: 0.0, to: 22, by: 0.5).map { Engine.idleSway(t: $0, presentation: .stage).x }
+        XCTAssertGreaterThan(xs.max()! - xs.min()!, 0.12)
+        XCTAssertLessThan(xs.map(abs).max()!, 0.081)
+    }
+
+    func testNoRatingBeforeRealViewing() {
+        XCTAssertFalse(ReviewGate.shouldAsk(watched: 5))
+        XCTAssertFalse(ReviewGate.shouldAsk(watched: 29))
+    }
 }
