@@ -45,3 +45,22 @@ App Store: <link>
 
 Happy to answer questions about the off-axis rendering or the hinge API. Feedback very welcome, especially from
 anyone with a Duo in a dim room (that's where face tracking struggles most).
+
+## r/iPhoneDuo — call for testers (1.0.1 beta, after Beta App Review approves the link)
+
+**Title:** iPhone Duo owners: can you help me test a fix for Tinyfolk, my pocket hologram app?
+
+**Body:**
+
+I make Tinyfolk, a little 3D character that stands on the fold of a half-open iPhone Duo and follows your eyes.
+Some of you tried 1.0 and told me it showed a dark line at the crease and didn't look 3D. You were right, thank
+you: the app wasn't drawing the strip along the fold, and when the camera lost your face the scene froze flat.
+
+1.0.1 fixes both and adds a short setup guide. I don't own a Duo myself, so I'd love a few owners to try it
+before it goes to the App Store:
+
+TestFlight: https://testflight.apple.com/join/Pw56wZ5b
+
+Stand it half open like a tiny laptop, sit about an arm's length in front, turn on "Follow my eyes" and move
+your head slowly. Then open it all the way flat. Does the fold look clean, does the character look solid, and
+does tracking keep up in your room's light? Screenshot feedback in TestFlight or a comment here both help.
