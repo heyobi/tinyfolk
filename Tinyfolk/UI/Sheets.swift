@@ -19,6 +19,7 @@ struct PickerSheet: View {
                 VStack(alignment: .leading, spacing: 18) {
                     Picker("Section", selection: $tab) {
                         Text("Friends").tag(PickerTab.cast)
+                        Text("Style").tag(PickerTab.style)
                         Text("Stages").tag(PickerTab.stages)
                         Text("Music").tag(PickerTab.music)
                     }
@@ -39,6 +40,7 @@ struct PickerSheet: View {
                     }
                     switch tab {
                     case .cast: castGrid
+                    case .style: styleTab
                     case .stages: stageGrid
                     case .music: musicList
                     }
@@ -92,6 +94,85 @@ struct PickerSheet: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(locked ? "\(c.name), Pro" : c.name))
                 .accessibilityAddTraits(engine.characterID == c.id ? .isSelected : [])
+            }
+        }
+    }
+
+    /// Pro: a second friend for a duet, and the wardrobe (the party hat is free).
+    private var styleTab: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Text("Duet").font(.headline)
+                    if !store.pro { Image(systemName: "lock.fill").font(.caption).foregroundStyle(.secondary) }
+                }
+                Text("Bring a second friend on stage. They dance together and glance at each other.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    Button {
+                        engine.partnerID = ""
+                    } label: {
+                        VStack(spacing: 4) {
+                            Image(systemName: "person").font(.title2).frame(width: 70, height: 70)
+                            Text("Solo").font(.caption.weight(.semibold))
+                        }
+                        .padding(8)
+                        .background(card(selected: engine.partnerID.isEmpty, tint: .accentColor))
+                    }
+                    .buttonStyle(.plain)
+                    ForEach(Cast.all.filter { $0.id != engine.characterID }) { c in
+                        Button {
+                            if !store.pro { lockedTapped(); return }
+                            engine.partnerID = c.id
+                        } label: {
+                            VStack(spacing: 4) {
+                                Image(uiImage: Thumbnails.character(c)).resizable().scaledToFit().frame(width: 70, height: 70)
+                                    .opacity(store.pro ? 1 : 0.55)
+                                Text(c.name).font(.caption.weight(.semibold))
+                            }
+                            .padding(8)
+                            .background(card(selected: engine.partnerID == c.id, tint: Color(uiColor: c.tint)))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(store.pro ? c.name : "\(c.name), Pro"))
+                    }
+                }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Wardrobe").font(.headline)
+                Text("Hats and crowns for every friend on stage.").font(.footnote).foregroundStyle(.secondary)
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 12)], spacing: 12) {
+                Button { engine.accessoryID = "" } label: {
+                    VStack(spacing: 4) {
+                        Image(uiImage: Thumbnails.character(Cast.spec(engine.characterID))).resizable().scaledToFit().frame(height: 80)
+                        Text("None").font(.caption.weight(.semibold))
+                    }
+                    .frame(maxWidth: .infinity).padding(.vertical, 8)
+                    .background(card(selected: engine.accessoryID.isEmpty, tint: .accentColor))
+                }
+                .buttonStyle(.plain)
+                ForEach(Wardrobe.all) { a in
+                    let locked = !a.free && !store.pro
+                    Button {
+                        if locked { lockedTapped(); return }
+                        engine.accessoryID = a.id
+                    } label: {
+                        VStack(spacing: 4) {
+                            Image(uiImage: Thumbnails.character(Cast.spec(engine.characterID), accessory: a.id)).resizable().scaledToFit().frame(height: 80)
+                                .opacity(locked ? 0.55 : 1)
+                            HStack(spacing: 3) {
+                                Text(a.name).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                                if locked { Image(systemName: "lock.fill").font(.caption2).foregroundStyle(.secondary) }
+                            }
+                        }
+                        .frame(maxWidth: .infinity).padding(.vertical, 8)
+                        .background(card(selected: engine.accessoryID == a.id, tint: .accentColor))
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
     }
@@ -282,6 +363,8 @@ struct PaywallSheet: View {
                             .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     }
                     VStack(alignment: .leading, spacing: 14) {
+                        feature("person.2.fill", "Duets", "Two friends on stage at once, dancing together and glancing at each other.")
+                        feature("crown.fill", "The wardrobe", "Crowns, flower crowns, headphones, berets and a halo for every friend.")
                         feature("face.smiling", "Four more friends", "Cosmo, Tuck, Kumo and Lumen, each with their own dance.")
                         feature("sparkles", "Three more stages", "Tide Pool, First Snow and Lamp Library.")
                         feature("music.note", "Four more pieces", "Bossa Lumen, Greensleeves, The Entertainer and Wiegenlied.")

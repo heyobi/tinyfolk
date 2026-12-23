@@ -33,6 +33,7 @@ enum WorldEvent {
     case appear
     case fall
     case sparkle
+    case party
 }
 
 /// The whole 3-D scene: room, character, light, motes, lanterns and transitions. Two cameras (one per display
@@ -65,6 +66,16 @@ final class World {
     private(set) var character: CharacterSpec
     private(set) var stage: StageSpec
     private var brain: Brain
+    /// Pro duet: a second friend beside the first.
+    private(set) var partnerSpec: CharacterSpec?
+    private var partnerRig: Rig?
+    private var partnerBrain: Brain?
+    private(set) var accessoryID: String?
+    private var partyUntil: Double = -1
+    private var partyRingWasOn = false
+    private var nextConfetti: Double = 0
+    private var nextGlance: Double = 6
+    private var glanceUntil: Double = -1
 
     var events: ((WorldEvent) -> Void)?
 
@@ -300,8 +311,59 @@ final class World {
         rig = c.makeRig()
         brain = Brain(style: c.style, seed: UInt64(abs(c.id.hashValue % 10_000) + 3))
         ground.addChildNode(rig.root)
+        _ = Wardrobe.attach(Wardrobe.item(accessoryID), to: rig, character: c.id)
+        if partnerSpec?.id == c.id { setPartner(nil) }
+        placeCast()
         brain.perform(.appear(started: time))
         events?(.appear)
+    }
+
+    /// Adds, swaps or removes the second friend (nil removes).
+    func setPartner(_ c: CharacterSpec?) {
+        guard c?.id != partnerSpec?.id else { return }
+        partnerRig?.root.removeFromParentNode()
+        partnerRig = nil; partnerBrain = nil; partnerSpec = nil
+        if let c, c.id != character.id {
+            let r = c.makeRig()
+            var b = Brain(style: c.style, seed: UInt64(abs(c.id.hashValue % 10_000) + 11))
+            b.perform(.appear(started: time))
+            ground.addChildNode(r.root)
+            _ = Wardrobe.attach(Wardrobe.item(accessoryID), to: r, character: c.id)
+            partnerRig = r; partnerBrain = b; partnerSpec = c
+            burst(at: SIMD3(0.5, 0.5, 0), count: 18, color: stage.ring)
+            events?(.appear)
+        }
+        placeCast()
+    }
+
+    /// Puts the accessory on every friend on stage (nil takes it off).
+    func setAccessory(_ id: String?) {
+        accessoryID = id
+        for (r, spec) in [(rig, character)] + (partnerRig.map { [($0, partnerSpec!)] } ?? []) {
+            r.head.childNodes.filter { $0.name == "accessory" }.forEach { $0.removeFromParentNode() }
+            _ = Wardrobe.attach(Wardrobe.item(id), to: r, character: spec.id)
+        }
+        burst(at: SIMD3(0, 1.0, 0), count: 10, color: stage.ring)
+        events?(.sparkle)
+    }
+
+    /// Dance party: confetti, a colour-cycling ring and everyone dancing hard for a while, music or not.
+    func party(seconds: Double = 12) {
+        partyUntil = time + seconds
+        nextConfetti = time
+        brain.perform(.cheer(started: time))
+        partnerBrain?.perform(.cheer(started: time))
+        events?(.party)
+    }
+
+    var isPartying: Bool { time < partyUntil }
+
+    private func placeCast() {
+        let duet = partnerRig != nil
+        rig.baseScale = duet ? 0.82 : 1
+        rig.root.position = v(duet ? -0.46 : 0, 0, 0)
+        partnerRig?.baseScale = 0.82
+        partnerRig?.root.position = v(0.46, 0, 0.02)
     }
 
     // MARK: Layout
@@ -357,7 +419,7 @@ final class World {
             let w = l.screen.x, h = l.screen.y
             let m = min(w, h)
             let depth = min(max(m * 0.75, 0.05), 0.15)
-            let ch = min(max(m * 0.5, 0.032), 0.1)
+            let ch = l.presentation == .well ? min(max(m * 0.5, 0.032), 0.1) : min(max(m * 0.62, 0.036), 0.11)
             buildBox(w: w, h: h, d: depth, well: l.presentation == .well)
             if l.presentation == .well {
                 // Ground at the bottom of the well; up points out of the glass, the backdrop toward the top edge.
@@ -366,7 +428,8 @@ final class World {
                 ceiling = depth / ch - 0.08
             } else {
                 ground.simdTransform = matrix_identity_float4x4
-                ground.simdPosition = SIMD3(0, -h / 2, -depth * 0.5)
+                // Stand above the control bar (about 2 cm on a phone), not behind it.
+                ground.simdPosition = SIMD3(0, -h / 2 + min(0.022, h * 0.15), -depth * 0.5)
                 ceiling = 3
             }
             ground.simdScale = SIMD3(repeating: ch)
@@ -422,6 +485,7 @@ final class World {
 
     func greetNewcomer() {
         brain.perform(.wave(started: time))
+        partnerBrain?.perform(.wave(started: time + 0.3))
         burst(at: SIMD3(0.35, 1.05, 0.1), count: 12, color: stage.ring)
         events?(.wave)
     }
@@ -433,8 +497,22 @@ final class World {
 
     func isCharacter(_ node: SCNNode) -> Bool {
         var n: SCNNode? = node
-        while let c = n { if c === rig.root { return true }; n = c.parent }
+        while let c = n { if c === rig.root || c === partnerRig?.root { return true }; n = c.parent }
         return false
+    }
+
+    /// True when the node belongs to the duet partner.
+    func isPartner(_ node: SCNNode) -> Bool {
+        var n: SCNNode? = node
+        while let c = n { if c === partnerRig?.root { return true }; n = c.parent }
+        return false
+    }
+
+    func tapPartner() {
+        partnerBrain?.perform(.giggle(started: time))
+        brain.perform(.giggle(started: time + 0.25))
+        glanceUntil = time + 1.8
+        events?(.giggle)
     }
 
     /// A tap on the floor (stage) at a world point.
@@ -507,25 +585,62 @@ final class World {
         // Where to look.
         var lookPoint = attention
         if let lo = lookOverride { if t < lo.until { lookPoint = lo.point } else { lookOverride = nil } }
-        var look: (yaw: Float, pitch: Float)?
-        if let p = lookPoint {
-            let local = ground.simdConvertPosition(p, from: nil)
-            let dx = local.x, dz = local.z, dy = local.y - rig.headHeight
-            look = (atan2(dx, max(dz, 0.05)), atan2(dy, sqrt(dx * dx + dz * dz)))
-            if dz < 0.05 { look!.yaw = dx > 0 ? 1.2 : -1.2 }
+        func lookAngles(from r: Rig, to p: SIMD3<Float>, local: Bool = false) -> (yaw: Float, pitch: Float) {
+            let q = local ? p : ground.simdConvertPosition(p, from: nil)
+            let o = r.root.simdPosition
+            let dx = q.x - o.x, dz = q.z - o.z, dy = q.y - r.headHeight * r.baseScale
+            var a = (yaw: atan2(dx, max(dz, 0.05)), pitch: atan2(dy, sqrt(dx * dx + dz * dz)))
+            if dz < 0.05 { a.yaw = dx > 0 ? 1.2 : -1.2 }
+            return a
+        }
+        var look: (yaw: Float, pitch: Float)? = lookPoint.map { lookAngles(from: rig, to: $0) }
+
+        // Duet: now and then the two friends glance at each other.
+        if let pr = partnerRig {
+            if t >= nextGlance { glanceUntil = t + 1.6; nextGlance = t + 5 + Double(Int(t * 7) % 5) }
+            if t < glanceUntil { look = lookAngles(from: rig, to: pr.root.simdPosition + SIMD3(0, pr.headHeight * pr.baseScale, 0), local: true) }
+        }
+        let partying = t < partyUntil
+        let danceBeat = beat ?? (partying ? t * 2.2 : nil)
+        if partying && t >= nextConfetti {
+            nextConfetti = t + 0.45
+            let colors: [UInt32] = [0xFF5D8F, 0xFFD23F, 0x3EC1D3, 0x9B5DE5, 0x00F5D4]
+            let c = colors[Int(t * 3) % colors.count]
+            burst(at: SIMD3(Float(sin(t * 3.1)) * 0.8, 1.3, Float(cos(t * 2.3)) * 0.3), count: 9, color: UIColor(hex: c))
         }
 
-        var pose = brain.update(t: t, dt: dt, look: look, beat: beat)
+        var pose = brain.update(t: t, dt: dt, look: look, beat: danceBeat)
         let appear = brain.appearScale(t: t)
         applyTransitionPose(&pose, t: t)
         if character.floats { pose.float += 0.08 + sin(Float(t) * 1.7) * 0.025 }
         rig.apply(pose, appear: appear)
         if let tr = transition { rig.mover.position.y += transitionOffset(tr, t: t) }
+        if let pr = partnerRig, var pb = partnerBrain, let ps = partnerSpec {
+            var pl: (yaw: Float, pitch: Float)? = lookPoint.map { lookAngles(from: pr, to: $0) }
+            if t < glanceUntil { pl = lookAngles(from: pr, to: rig.root.simdPosition + SIMD3(0, rig.headHeight * rig.baseScale, 0), local: true) }
+            var pp = pb.update(t: t, dt: dt, look: pl, beat: danceBeat.map { $0 + 0.5 })
+            applyTransitionPose(&pp, t: t)
+            if ps.floats { pp.float += 0.08 + sin(Float(t) * 1.9) * 0.025 }
+            pr.apply(pp, appear: pb.appearScale(t: t))
+            if let tr = transition { pr.mover.position.y += transitionOffset(tr, t: t) }
+            partnerBrain = pb
+        }
 
         // Ring breathing.
         var ringGlow = 1.5 + 0.5 * sin(t * 2.2)
-        if let b = beat { ringGlow += 0.6 * pow(1 - b.truncatingRemainder(dividingBy: 1), 3) }
+        if let b = danceBeat { ringGlow += 0.6 * pow(1 - b.truncatingRemainder(dividingBy: 1), 3) }
         ringMaterial.emission.intensity = CGFloat(ringGlow)
+        if partying {
+            let hue = CGFloat((t * 0.35).truncatingRemainder(dividingBy: 1))
+            let c = UIColor(hue: hue, saturation: 0.75, brightness: 1, alpha: 1)
+            ringMaterial.emission.contents = c
+            ringMaterial.diffuse.contents = c
+            partyRingWasOn = true
+        } else if partyRingWasOn {
+            partyRingWasOn = false
+            ringMaterial.emission.contents = stage.ring
+            ringMaterial.diffuse.contents = stage.ring
+        }
 
         updateMotes(t: t, dt: dt)
         updateSparks(t: t, dt: dt)

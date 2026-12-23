@@ -237,3 +237,32 @@ final class MusicTests: XCTestCase {
         }
     }
 }
+
+final class ProFeatureTests: XCTestCase {
+    func testWardrobeFitsEveryFriend() {
+        XCTAssertEqual(Wardrobe.all.filter(\.free).count, 1, "one free hat, the rest are Pro")
+        for c in Cast.all {
+            let a = Wardrobe.anchor(for: c.id)
+            XCTAssert(a.y > 0.3 && a.y < 0.7 && a.r > 0.15, c.id)
+            let rig = c.makeRig()
+            for item in Wardrobe.all { XCTAssertNotNil(Wardrobe.attach(item, to: rig, character: c.id), item.id) }
+        }
+    }
+
+    func testDuetAndParty() {
+        let w = World(character: Cast.spec("pim"), stage: Stages.spec("studio"))
+        w.setPartner(Cast.spec("juni"))
+        XCTAssertEqual(w.partnerSpec?.id, "juni")
+        w.setPartner(Cast.spec("pim"))
+        XCTAssertNil(w.partnerSpec, "the same friend cannot duet with itself")
+        w.setPartner(Cast.spec("kumo"))
+        w.setAccessory("crown")
+        w.request(SurfaceLayout(presentation: .diorama, upper: nil, lower: DisplayLayout.window(size: SIMD2(0.07, 0.15)), screen: SIMD2(0.07, 0.15)))
+        var t = 0.0
+        for _ in 0..<30 { w.update(t: t, dt: 1 / 30, eye: SIMD3(0, 0, 0.3), attention: nil, beat: nil); t += 1 / 30 }
+        w.party()
+        XCTAssertTrue(w.isPartying)
+        for _ in 0..<400 { w.update(t: t, dt: 1 / 30, eye: SIMD3(0, 0, 0.3), attention: nil, beat: nil); t += 1 / 30 }
+        XCTAssertFalse(w.isPartying, "the party ends by itself")
+    }
+}

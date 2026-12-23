@@ -16,6 +16,10 @@ final class Engine: ObservableObject {
     @Published var stageID: String { didSet { save("stage", stageID); world.setStage(Stages.spec(stageID)) } }
     @Published var songID: String { didSet { save("song", songID); if musicOn { Synth.shared.play(songID) } } }
     @Published var musicOn: Bool { didSet { save("music", musicOn); Synth.shared.play(musicOn ? songID : nil) } }
+    /// Pro: a second friend on stage (empty string = none).
+    @Published var partnerID: String { didSet { save("partner", partnerID); world.setPartner(partnerID.isEmpty ? nil : Cast.spec(partnerID)) } }
+    /// Accessory for every friend (empty string = none).
+    @Published var accessoryID: String { didSet { save("accessory", accessoryID); world.setAccessory(accessoryID.isEmpty ? nil : accessoryID) } }
 
     // State for the interface.
     @Published private(set) var tracking: TrackingState = .off
@@ -94,6 +98,8 @@ final class Engine: ObservableObject {
         stageID = s
         songID = d.string(forKey: "song") ?? "lantern"
         musicOn = d.object(forKey: "music") as? Bool ?? true
+        partnerID = d.string(forKey: "partner") ?? ""
+        accessoryID = d.string(forKey: "accessory") ?? ""
         #if targetEnvironment(simulator)
         simulate = true
         #else
@@ -101,6 +107,8 @@ final class Engine: ObservableObject {
         #endif
         world = World(character: Cast.spec(c), stage: Stages.spec(s))
         world.events = { [weak self] e in self?.handle(e) }
+        if !accessoryID.isEmpty { world.setAccessory(accessoryID) }
+        if !partnerID.isEmpty && partnerID != c { world.setPartner(Cast.spec(partnerID)) }
         tracker.onFrame = { [weak self] f in self?.latestFrame = f; self?.frameConsumed = false; self?.diagnostics = f.diagnostics }
         tracker.onRunning = { [weak self] running in
             guard let self else { return }
@@ -255,7 +263,7 @@ final class Engine: ObservableObject {
     func tap(at point: CGPoint, in view: SCNView, viewPoint: CGPoint) {
         let hits = view.hitTest(point, options: [SCNHitTestOption.searchMode: SCNHitTestSearchMode.closest.rawValue])
         if let h = hits.first, world.isCharacter(h.node) {
-            world.tapCharacter()
+            if world.isPartner(h.node) { world.tapPartner() } else { world.tapCharacter() }
             return
         }
         guard let l = world.layout else { return }
@@ -419,6 +427,13 @@ final class Engine: ObservableObject {
             for k in 0..<4 {
                 after(0.5 + 0.1 * Double(k)) { Synth.shared.sfx(.chirp, midi: base + 7 - Double(k * 3), vel: 0.35, dur: 0.1) }
             }
+        case .party:
+            Haptics.shared.wave()
+            for (k, n) in [72.0, 76, 79, 84, 88].enumerated() {
+                after(0.07 * Double(k)) { Synth.shared.sfx(.celesta, midi: n, vel: 0.35, pan: Float(k) * 0.25 - 0.5, dur: 0.3) }
+            }
+            if !musicOn { musicOn = true }
+            ReviewGate.delight()
         case .sparkle:
             Synth.shared.sfx(.celesta, midi: 91, vel: 0.25, pan: 0.2, dur: 0.3)
         }
@@ -429,6 +444,16 @@ final class Engine: ObservableObject {
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             body()
         }
+    }
+
+    /// Removes Pro-only choices when Pro is not (or no longer) unlocked.
+    func enforce(pro: Bool) {
+        guard !pro else { return }
+        if !partnerID.isEmpty { partnerID = "" }
+        if let a = Wardrobe.item(accessoryID), !a.free { accessoryID = "" }
+        if !Cast.spec(characterID).free { characterID = "pim" }
+        if !Stages.spec(stageID).free { stageID = "studio" }
+        if let p = Library.piece(songID), !p.free { songID = "lantern" }
     }
 
     /// Plays the opening flourish once the scene first appears.

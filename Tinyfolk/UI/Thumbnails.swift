@@ -8,8 +8,9 @@ enum Thumbnails {
     private static var cache: [String: UIImage] = [:]
     private static var stageCache: [String: UIImage] = [:]
 
-    static func character(_ spec: CharacterSpec) -> UIImage {
-        if let c = cache[spec.id] { return c }
+    static func character(_ spec: CharacterSpec, accessory: String? = nil) -> UIImage {
+        let key = spec.id + "|" + (accessory ?? "")
+        if let c = cache[key] { return c }
         let scene = SCNScene()
         scene.background.contents = UIColor.clear
         let rig = spec.makeRig()
@@ -20,6 +21,7 @@ enum Thumbnails {
         if spec.floats { pose.float = 0.05 }
         rig.apply(pose)
         rig.root.eulerAngles = SCNVector3(0, 0.35, 0)
+        _ = Wardrobe.attach(Wardrobe.item(accessory), to: rig, character: spec.id)
         scene.rootNode.addChildNode(rig.root)
         let cam = SCNNode()
         cam.camera = SCNCamera()
@@ -45,7 +47,7 @@ enum Thumbnails {
         r.scene = scene
         r.pointOfView = cam
         let img = r.snapshot(atTime: 0, with: CGSize(width: 320, height: 320), antialiasingMode: .multisampling4X)
-        cache[spec.id] = img
+        cache[key] = img
         return img
     }
 

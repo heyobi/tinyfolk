@@ -102,6 +102,16 @@ struct ShotsTour {
             try? await Task.sleep(for: .seconds(2.7))
             await step("e3-noface-b", settle: false)
         }
+        // New Pro features: a duet with hats, then a dance party.
+        engine.simulate = true
+        engine.demoOrbit = false
+        engine.accessoryID = "crown"
+        engine.partnerID = "juni"
+        try? await Task.sleep(for: .seconds(3))
+        await step(Self.inner ? "e4-duet@110" : "e4-duet", settle: false)
+        engine.world.party()
+        try? await Task.sleep(for: .seconds(2.5))
+        await step(Self.inner ? "e5-party@110" : "e5-party", settle: false)
         // A real share clip, made the way the button makes it; its length and size go to clip.json.
         if let v = engine.holoView {
             let clip = ShareClip()

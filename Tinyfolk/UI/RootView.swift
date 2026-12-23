@@ -13,7 +13,7 @@ enum Sheet: Identifiable, Equatable {
     }
 }
 
-enum PickerTab: String, CaseIterable { case cast, stages, music }
+enum PickerTab: String, CaseIterable { case cast, style, stages, music }
 
 extension View {
     /// Liquid Glass on iOS 26 and later, a thin material before.
@@ -98,6 +98,8 @@ struct RootView: View {
         }
         .onChange(of: engine.posture) { _, p in showHint(for: p) }
         .onChange(of: engine.shotSheet) { _, s in sheet = s }
+        .onChange(of: store.pro) { _, p in engine.enforce(pro: p) }
+        .task { engine.enforce(pro: store.pro) }
         .onChange(of: engine.firstRunEvidence) { _, on in showGuide = on }
         .task {
             if ShotsTour.active { return }
@@ -209,6 +211,7 @@ struct RootView: View {
         HStack(spacing: 10) {
             RoundButton(symbol: "face.smiling", label: "Friends") { touched(); sheet = .picker(.cast) }
             RoundButton(symbol: "sparkles", label: "Stages") { touched(); sheet = .picker(.stages) }
+            RoundButton(symbol: "party.popper", label: "Dance party", tint: engine.world.isPartying ? .pink : nil) { touched(); engine.world.party() }
             RoundButton(symbol: engine.musicOn ? "music.note" : "speaker.slash", label: "Music") { touched(); sheet = .picker(.music) }
             RoundButton(symbol: recorder.recording ? "stop.circle.fill" : "square.and.arrow.up", label: recorder.recording ? "Stop recording" : "Share a clip",
                         tint: recorder.recording ? .red : nil) {
