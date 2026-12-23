@@ -3,12 +3,13 @@ import SceneKit
 import UIKit
 import Metal
 
-/// Portraits of the cast and pictures of the stages for the pickers. They are drawn one at a time on a background
-/// queue and kept in memory and on disk, so opening or switching a tab never waits for the renderer.
+/// Portraits of the cast and pictures of the stages for the pickers. They ship with the app, drawn ahead of time by
+/// the app itself (scripts/bake-portraits.py), so the phone never spends a frame on them. A picture that is missing
+/// from the bundle is drawn on a background queue and kept on disk.
 enum Thumbnails {
     private static let memory: NSCache<NSString, UIImage> = {
         let c = NSCache<NSString, UIImage>()
-        c.countLimit = 120
+        c.countLimit = 160
         return c
     }()
 
@@ -48,6 +49,12 @@ enum Thumbnails {
         return await withCheckedContinuation { (done: CheckedContinuation<UIImage, Never>) in
             let op = BlockOperation {
                 if let img = cached(key) { done.resume(returning: img); return }
+                if let u = Bundle.main.url(forResource: key, withExtension: "png"), let data = try? Data(contentsOf: u),
+                   let img = UIImage(data: data)?.preparingForDisplay() {
+                    memory.setObject(img, forKey: key as NSString)
+                    done.resume(returning: img)
+                    return
+                }
                 let file = folder.appendingPathComponent(key + ".png")
                 if let data = try? Data(contentsOf: file), let img = UIImage(data: data)?.preparingForDisplay() {
                     memory.setObject(img, forKey: key as NSString)
@@ -65,13 +72,21 @@ enum Thumbnails {
         }
     }
 
-    /// Draws the pickers' pictures ahead of time while nothing else is going on.
+    /// Reads the pickers' pictures into memory and paints the stage backdrops ahead of time, off the main thread and
+    /// without SceneKit, so nothing competes with the scene.
     static func prewarm() async {
-        for c in Cast.all {
-            guard ProcessInfo.processInfo.thermalState.rawValue < ProcessInfo.ThermalState.serious.rawValue else { return }
-            await load(key(c), background: true) { character(c) }
-        }
+        for c in Cast.all { await load(key(c), background: true) { character(c) } }
         for s in Stages.all { await load(key(s), background: true) { stage(s) } }
+        for s in Stages.all {
+            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+                DispatchQueue.global(qos: .utility).async {
+                    _ = StageArt.wall(s)
+                    _ = StageArt.floor(s)
+                    done.resume()
+                }
+            }
+        }
+        for c in Cast.all { for a in Wardrobe.all { await load(key(c, accessory: a.id), background: true) { character(c, accessory: a.id) } } }
     }
 
     // MARK: Drawing (on the queue)

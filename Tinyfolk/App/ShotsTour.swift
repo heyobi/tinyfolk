@@ -29,6 +29,21 @@ struct ShotsTour {
         engine.musicOn = true
         try? await Task.sleep(for: .seconds(3))
 
+        if ProcessInfo.processInfo.arguments.contains("-shotsBake") {
+            // Draws every picker picture for Tinyfolk/Portraits (see scripts/bake-portraits.py).
+            for c in Cast.all {
+                for a in [nil] + Wardrobe.all.map({ Optional($0.id) }) {
+                    let img = await Thumbnails.load("bake-" + Thumbnails.key(c, accessory: a)) { Thumbnails.character(c, accessory: a) }
+                    try? img.pngData()?.write(to: dir.appendingPathComponent(Thumbnails.key(c, accessory: a) + ".png"))
+                }
+            }
+            for s in Stages.all {
+                let img = await Thumbnails.load("bake-" + Thumbnails.key(s)) { Thumbnails.stage(s) }
+                try? img.pngData()?.write(to: dir.appendingPathComponent(Thumbnails.key(s) + ".png"))
+            }
+            write("ready", "done")
+            return
+        }
         if ProcessInfo.processInfo.arguments.contains("-shotsCast") {
             await castCloseups()
             write("ready", "done")

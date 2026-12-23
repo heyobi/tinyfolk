@@ -46,6 +46,20 @@ final class Engine: ObservableObject {
         case .none: return hot ? 30 : 60
         }
     }
+    /// The worst stalls since launch: how long, when, and what was on screen. Goes into the problem report.
+    private var stalls: [(ms: Int, at: Int, what: String)] = []
+    private var firstTick: Double = 0
+    private func noteStall(_ dt: Float, t: Double) {
+        if firstTick == 0 { firstTick = t }
+        // Two and a half frames late at the current rate counts as a stall you can see.
+        guard Double(dt) > 2.5 / Double(targetFPS), dt < 5, t - firstTick > 0.5 else { return }
+        stalls.append((Int(dt * 1000), Int(t - firstTick), "\(cover)"))
+        stalls.sort { $0.ms > $1.ms }
+        if stalls.count > 6 { stalls.removeLast() }
+    }
+    var stallReport: String {
+        stalls.isEmpty ? "none" : stalls.map { "\($0.ms) ms at \($0.at) s (\($0.what))" }.joined(separator: ", ")
+    }
     var loadReport: String {
         let heat = ["normal", "warm", "hot", "critical"][min(3, ProcessInfo.processInfo.thermalState.rawValue)]
         return "\(Int(measuredFPS.rounded())) of \(targetFPS) fps · phone \(heat)"
@@ -306,6 +320,7 @@ final class Engine: ObservableObject {
     // MARK: Frame
 
     func tick(t: Double, dt: Float) {
+        noteStall(dt, t: t)
         if dt > 0.0001 { measuredFPS += (1 / Double(dt) - measuredFPS) * 0.05 }
         if t - heatCheckedAt > 2 {
             heatCheckedAt = t
@@ -532,6 +547,7 @@ final class Engine: ObservableObject {
             "Tracking: \(tracking) · \(tracker.usesARKit ? "ARKit" : "Vision") · viewers \(viewerCount) · light \(String(format: "%.2f", brightness))",
             "Last: \(diagnostics)",
             "Speed: \(loadReport)",
+            "Stalls: \(stallReport)",
         ]
         return lines.joined(separator: "\n")
     }

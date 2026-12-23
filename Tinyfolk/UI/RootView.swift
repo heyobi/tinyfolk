@@ -106,9 +106,9 @@ struct RootView: View {
             }
         }
         .task {
-            // Picker pictures ahead of time, once the opening is over.
+            // Picker pictures into memory, right after the first frame.
             if ShotsTour.active { return }
-            try? await Task.sleep(nanoseconds: 6_000_000_000)
+            try? await Task.sleep(nanoseconds: 600_000_000)
             await Thumbnails.prewarm()
         }
         .onChange(of: store.pro) { _, p in engine.enforce(pro: p) }

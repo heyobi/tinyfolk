@@ -364,4 +364,15 @@ final class SmoothnessTests: XCTestCase {
         XCTAssertFalse(onMain, "never on the main thread")
         await Thumbnails.load(key) { XCTFail("drawn twice"); return UIImage() }
     }
+
+    /// Every picker picture ships with the app, so nothing has to be drawn on the phone.
+    func testEveryPortraitIsInTheApp() {
+        var missing: [String] = []
+        for c in Cast.all {
+            for a in [nil] + Wardrobe.all.map({ Optional($0.id) }) { missing.append(Thumbnails.key(c, accessory: a)) }
+        }
+        missing += Stages.all.map { Thumbnails.key($0) }
+        missing.removeAll { Bundle.main.url(forResource: $0, withExtension: "png") != nil }
+        XCTAssertEqual(missing, [], "run screenshots.yml with bake_run and scripts/bake-portraits.py")
+    }
 }
