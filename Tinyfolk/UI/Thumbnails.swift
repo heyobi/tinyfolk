@@ -109,8 +109,8 @@ enum Thumbnails {
         cam.camera = SCNCamera()
         cam.camera?.fieldOfView = 26
         cam.camera?.zNear = 0.1
-        cam.position = SCNVector3(0, 0.62, 3.1)
-        cam.look(at: SCNVector3(0, 0.5, 0))
+        cam.position = SCNVector3(0, 0.7, 3.45)
+        cam.look(at: SCNVector3(0, 0.6, 0))
         scene.rootNode.addChildNode(cam)
         let key = SCNNode()
         key.light = SCNLight()

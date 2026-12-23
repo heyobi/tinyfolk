@@ -1,4 +1,5 @@
 import SceneKit
+import simd
 import UIKit
 
 /// Hats and things for every friend. Built from simple shapes and placed on the head with a per-character anchor, so
@@ -53,7 +54,7 @@ enum Wardrobe {
         n.addChildNode(hat)
         let colors: [UInt32] = [0xFF5D8F, 0xFFD23F, 0x3EC1D3]
         for (i, c) in colors.enumerated() {
-            let h: CGFloat = 0.075, r0 = CGFloat(0.105 - Double(i) * 0.035), r1 = CGFloat(0.105 - Double(i + 1) * 0.035)
+            let h: CGFloat = 0.075, r0 = CGFloat(0.105 - Double(i) * 0.035), r1 = CGFloat(max(0.004, 0.105 - Double(i + 1) * 0.035))
             part(cone(r1, r0, h), Mat.clay(UIColor(hex: c), rough: 0.5), hat, at: v(0, Float(i) * 0.075 - 0.075, 0))
         }
         part(sphere(0.03, seg: 12), Mat.clay(.white, rough: 0.9), hat, at: v(0, 0.13, 0))
@@ -92,15 +93,21 @@ enum Wardrobe {
     static let headphones = Accessory(id: "headphones", name: String(localized: "Headphones"), free: false) { n, r in
         let dark = Mat.clay(UIColor(hex: 0x23252B), rough: 0.35)
         let accent = Mat.clay(UIColor(hex: 0x6FD3FF), rough: 0.3)
-        let band = SCNNode()
-        band.position = v(0, -0.08, 0)
-        n.addChildNode(band)
-        let t = torus(CGFloat(r + 0.02), 0.018)
-        let bn = part(t, dark, band, rot: v(.pi / 2, 0, 0))
-        bn.scale = v(1, 1, 1)
+        // An arch over the head from ear to ear; the head's centre is 0.2 up, wherever the top of it is.
+        let drop = n.position.y - 0.19
+        let a = r + 0.015, b = drop + 0.012
+        let steps = 14
+        var last = SIMD2<Float>(a, 0)
+        for k in 1...steps {
+            let w = Float(k) / Float(steps) * .pi
+            let q = SIMD2<Float>(cos(w) * a, sin(w) * b)
+            let d = q - last
+            part(capsule(0.017, CGFloat(simd_length(d)) + 0.034), dark, n, at: v((q.x + last.x) / 2, (q.y + last.y) / 2 - drop, 0), rot: v(0, 0, atan2(-d.x, d.y)))
+            last = q
+        }
         for sx: Float in [-1, 1] {
-            part(cyl(0.065, 0.05), dark, band, at: v(sx * (r + 0.03), -0.12, 0), rot: v(0, 0, .pi / 2))
-            part(cyl(0.045, 0.052), accent, band, at: v(sx * (r + 0.045), -0.12, 0), rot: v(0, 0, .pi / 2))
+            part(cyl(0.07, 0.05), dark, n, at: v(sx * (r + 0.012), -drop, 0), rot: v(0, 0, .pi / 2))
+            part(cyl(0.05, 0.054), accent, n, at: v(sx * (r + 0.02), -drop, 0), rot: v(0, 0, .pi / 2))
         }
     }
 
