@@ -261,8 +261,8 @@ final class World {
     private func applyStage() {
         let s = stage
         scene.background.contents = s.background
-        floorMat.diffuse.contents = s.floor()
-        wallMat.diffuse.contents = s.wall()
+        floorMat.diffuse.contents = StageArt.floor(s)
+        wallMat.diffuse.contents = StageArt.wall(s)
         scene.lightingEnvironment.contents = Tex.environment(top: s.ambient, bottom: s.background)
         scene.lightingEnvironment.intensity = 0.9
         keyLight.light?.color = s.key
@@ -642,6 +642,11 @@ final class World {
         keyLight.simdLook(at: target)
         rimLight.simdPosition = world(SIMD3(1.5, 2.5, -4))
         rimLight.simdLook(at: target)
+    }
+
+    /// Bloom is the costliest effect; a hot phone goes without it.
+    func setGlow(_ on: Bool) {
+        for c in [camUpper.camera, camLower.camera] { c?.bloomIntensity = on ? 0.9 : 0 }
     }
 
     // MARK: Interaction

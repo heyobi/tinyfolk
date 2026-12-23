@@ -1,16 +1,82 @@
+import SwiftUI
 import SceneKit
 import UIKit
 import Metal
 
-/// Portraits of the cast for the picker, rendered once with SceneKit's offscreen renderer.
-@MainActor
+/// Portraits of the cast and pictures of the stages for the pickers. They are drawn one at a time on a background
+/// queue and kept in memory and on disk, so opening or switching a tab never waits for the renderer.
 enum Thumbnails {
-    private static var cache: [String: UIImage] = [:]
-    private static var stageCache: [String: UIImage] = [:]
+    private static let memory: NSCache<NSString, UIImage> = {
+        let c = NSCache<NSString, UIImage>()
+        c.countLimit = 120
+        return c
+    }()
+
+    private static let queue: OperationQueue = {
+        let q = OperationQueue()
+        q.name = "tinyfolk.portraits"
+        q.maxConcurrentOperationCount = 1
+        return q
+    }()
+
+    /// Only touched on `queue`.
+    private static let renderer = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
+
+    /// One folder per app build: a new build may draw the friends differently.
+    private static let folder: URL = {
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("portraits")
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0"
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
+        let name = "\(version)-\(build)"
+        for old in (try? FileManager.default.contentsOfDirectory(atPath: caches.path)) ?? [] where old != name {
+            try? FileManager.default.removeItem(at: caches.appendingPathComponent(old))
+        }
+        let f = caches.appendingPathComponent(name)
+        try? FileManager.default.createDirectory(at: f, withIntermediateDirectories: true)
+        return f
+    }()
+
+    static func key(_ spec: CharacterSpec, accessory: String? = nil) -> String { "c-\(spec.id)-\(accessory ?? "none")" }
+    static func key(_ spec: StageSpec) -> String { "s-\(spec.id)" }
+
+    static func cached(_ key: String) -> UIImage? { memory.object(forKey: key as NSString) }
+
+    /// Makes sure the picture for a key is in memory (from disk or freshly drawn).
+    @discardableResult
+    static func load(_ key: String, background: Bool = false, draw: @escaping () -> UIImage) async -> UIImage {
+        if let img = cached(key) { return img }
+        return await withCheckedContinuation { (done: CheckedContinuation<UIImage, Never>) in
+            let op = BlockOperation {
+                if let img = cached(key) { done.resume(returning: img); return }
+                let file = folder.appendingPathComponent(key + ".png")
+                if let data = try? Data(contentsOf: file), let img = UIImage(data: data)?.preparingForDisplay() {
+                    memory.setObject(img, forKey: key as NSString)
+                    done.resume(returning: img)
+                    return
+                }
+                let img = autoreleasepool { draw() }
+                memory.setObject(img, forKey: key as NSString)
+                done.resume(returning: img)
+                try? img.pngData()?.write(to: file)
+            }
+            op.queuePriority = background ? .veryLow : .high
+            op.qualityOfService = background ? .utility : .userInitiated
+            queue.addOperation(op)
+        }
+    }
+
+    /// Draws the pickers' pictures ahead of time while nothing else is going on.
+    static func prewarm() async {
+        for c in Cast.all {
+            guard ProcessInfo.processInfo.thermalState.rawValue < ProcessInfo.ThermalState.serious.rawValue else { return }
+            await load(key(c), background: true) { character(c) }
+        }
+        for s in Stages.all { await load(key(s), background: true) { stage(s) } }
+    }
+
+    // MARK: Drawing (on the queue)
 
     static func character(_ spec: CharacterSpec, accessory: String? = nil) -> UIImage {
-        let cacheKey = spec.id + "|" + (accessory ?? "")
-        if let c = cache[cacheKey] { return c }
         let scene = SCNScene()
         scene.background.contents = UIColor.clear
         let rig = spec.makeRig()
@@ -44,22 +110,19 @@ enum Thumbnails {
         amb.light?.intensity = 500
         scene.rootNode.addChildNode(amb)
         scene.lightingEnvironment.contents = Tex.environment(top: UIColor(white: 0.95, alpha: 1), bottom: UIColor(white: 0.45, alpha: 1))
-        let r = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
-        r.scene = scene
-        r.pointOfView = cam
-        let img = r.snapshot(atTime: 0, with: CGSize(width: 320, height: 320), antialiasingMode: .multisampling4X)
-        cache[cacheKey] = img
+        renderer.scene = scene
+        renderer.pointOfView = cam
+        let img = renderer.snapshot(atTime: 0, with: CGSize(width: 320, height: 320), antialiasingMode: .multisampling4X)
+        renderer.scene = nil
         return img
     }
 
     static func stage(_ spec: StageSpec) -> UIImage {
-        if let c = stageCache[spec.id] { return c }
-        let wall = spec.wall()
-        let floor = spec.floor()
+        let wall = StageArt.wall(spec), floor = StageArt.floor(spec)
         let size = CGSize(width: 320, height: 240)
         let f = UIGraphicsImageRendererFormat()
         f.scale = 1
-        let img = UIGraphicsImageRenderer(size: size, format: f).image { ctx in
+        return UIGraphicsImageRenderer(size: size, format: f).image { ctx in
             wall.draw(in: CGRect(x: 0, y: 0, width: size.width, height: size.height * 0.68))
             // The floor in simple perspective.
             let c = ctx.cgContext
@@ -74,7 +137,65 @@ enum Thumbnails {
             c.setLineWidth(3)
             c.strokeEllipse(in: CGRect(x: size.width / 2 - 46, y: size.height * 0.8, width: 92, height: 24))
         }
-        stageCache[spec.id] = img
+    }
+}
+
+/// The stages' procedural pictures, drawn once and shared by the scene and the pickers.
+enum StageArt {
+    private static let cache = NSCache<NSString, UIImage>()
+
+    static func wall(_ s: StageSpec) -> UIImage { get("w-" + s.id, s.wall) }
+    static func floor(_ s: StageSpec) -> UIImage { get("f-" + s.id, s.floor) }
+
+    private static func get(_ key: String, _ make: () -> UIImage) -> UIImage {
+        if let c = cache.object(forKey: key as NSString) { return c }
+        let img = make()
+        cache.setObject(img, forKey: key as NSString)
         return img
+    }
+}
+
+/// A picture that has arrived, and what it is a picture of.
+private struct Loaded { var key: String; var image: UIImage }
+
+/// A portrait that appears when it is ready and holds its place until then.
+struct Portrait: View {
+    let spec: CharacterSpec
+    var accessory: String? = nil
+    @State private var loaded: Loaded?
+
+    var body: some View {
+        let key = Thumbnails.key(spec, accessory: accessory)
+        let own = loaded?.key == key ? loaded?.image : nil
+        ZStack {
+            Color.clear.aspectRatio(1, contentMode: .fit)
+            if let img = own ?? Thumbnails.cached(key) {
+                Image(uiImage: img).resizable().scaledToFit()
+            } else {
+                Circle().fill(Color(uiColor: spec.tint).opacity(0.18)).scaleEffect(0.5)
+            }
+        }
+        .task(id: key) {
+            let s = spec, a = accessory
+            loaded = Loaded(key: key, image: await Thumbnails.load(key) { Thumbnails.character(s, accessory: a) })
+        }
+    }
+}
+
+struct StagePicture: View {
+    let spec: StageSpec
+    @State private var loaded: Loaded?
+
+    var body: some View {
+        let key = Thumbnails.key(spec)
+        let own = loaded?.image
+        ZStack {
+            Color(uiColor: spec.background)
+            if let img = own ?? Thumbnails.cached(key) { Image(uiImage: img).resizable().scaledToFill() }
+        }
+        .task(id: key) {
+            let s = spec
+            loaded = Loaded(key: key, image: await Thumbnails.load(key) { Thumbnails.stage(s) })
+        }
     }
 }

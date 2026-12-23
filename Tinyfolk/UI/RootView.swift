@@ -98,6 +98,19 @@ struct RootView: View {
         }
         .onChange(of: engine.posture) { _, p in showHint(for: p) }
         .onChange(of: engine.shotSheet) { _, s in sheet = s }
+        .onChange(of: sheet) { _, s in
+            switch s {
+            case .none: engine.cover = .none
+            case .some(.picker): engine.cover = .partly
+            case .some: engine.cover = .fully
+            }
+        }
+        .task {
+            // Picker pictures ahead of time, once the opening is over.
+            if ShotsTour.active { return }
+            try? await Task.sleep(nanoseconds: 6_000_000_000)
+            await Thumbnails.prewarm()
+        }
         .onChange(of: store.pro) { _, p in engine.enforce(pro: p) }
         .task { engine.enforce(pro: store.pro) }
         .onChange(of: engine.firstRunEvidence) { _, on in showGuide = on }
@@ -211,7 +224,7 @@ struct RootView: View {
         HStack(spacing: 10) {
             RoundButton(symbol: "face.smiling", label: "Friends") { touched(); sheet = .picker(.cast) }
             RoundButton(symbol: "sparkles", label: "Stages") { touched(); sheet = .picker(.stages) }
-            RoundButton(symbol: "party.popper", label: "Dance party", tint: engine.world.isPartying ? .pink : nil) { touched(); engine.world.party() }
+            RoundButton(symbol: "party.popper", label: "Dance party", tint: engine.partying ? .pink : nil) { touched(); engine.world.party() }
             RoundButton(symbol: engine.musicOn ? "music.note" : "speaker.slash", label: "Music") { touched(); sheet = .picker(.music) }
             RoundButton(symbol: recorder.recording ? "stop.circle.fill" : "square.and.arrow.up", label: recorder.recording ? "Stop recording" : "Share a clip",
                         tint: recorder.recording ? .red : nil) {

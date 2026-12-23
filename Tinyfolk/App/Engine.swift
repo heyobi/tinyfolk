@@ -26,7 +26,30 @@ final class Engine: ObservableObject {
     @Published private(set) var viewerCount = 0
     @Published private(set) var posture: Posture = .window
     @Published private(set) var presentation: Presentation = .diorama
-    @Published private(set) var diagnostics = ""
+    /// Tracking status line. Changes with every camera frame, so it must not be @Published: that redrew the whole
+    /// interface 60 times a second. Screens that show it poll it.
+    private(set) var diagnostics = ""
+    @Published private(set) var partying = false
+
+    /// What covers the 3D view, so it can be drawn less often behind a sheet.
+    enum Cover { case none, partly, fully }
+    var cover = Cover.none
+    /// Hot phone: fewer frames and a cheaper picture until it cools down.
+    private(set) var hot = false
+    private var heatCheckedAt: Double = -10
+    /// Measured frames per second of the main loop.
+    private(set) var measuredFPS: Double = 60
+    var targetFPS: Int {
+        switch cover {
+        case .fully: return 10
+        case .partly: return 30
+        case .none: return hot ? 30 : 60
+        }
+    }
+    var loadReport: String {
+        let heat = ["normal", "warm", "hot", "critical"][min(3, ProcessInfo.processInfo.thermalState.rawValue)]
+        return "\(Int(measuredFPS.rounded())) of \(targetFPS) fps · phone \(heat)"
+    }
     @Published private(set) var hasHinge = false
     @Published var askReview = false
     /// The camera runs but has not seen a face for a few seconds (shown as a gentle hint).
@@ -283,6 +306,12 @@ final class Engine: ObservableObject {
     // MARK: Frame
 
     func tick(t: Double, dt: Float) {
+        if dt > 0.0001 { measuredFPS += (1 / Double(dt) - measuredFPS) * 0.05 }
+        if t - heatCheckedAt > 2 {
+            heatCheckedAt = t
+            hot = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
+        }
+        if world.isPartying != partying { partying = world.isPartying }
         if let want = desiredLayout(), want != lastLayout {
             lastLayout = want
             world.request(want)
@@ -502,6 +531,7 @@ final class Engine: ObservableObject {
             "Fold: \(geometry.fold != nil ? "yes" : "no") · hinge \(effectiveHinge.map { String(format: "%.0f°", $0) } ?? "–") · view \(presentation)",
             "Tracking: \(tracking) · \(tracker.usesARKit ? "ARKit" : "Vision") · viewers \(viewerCount) · light \(String(format: "%.2f", brightness))",
             "Last: \(diagnostics)",
+            "Speed: \(loadReport)",
         ]
         return lines.joined(separator: "\n")
     }

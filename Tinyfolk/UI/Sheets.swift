@@ -78,8 +78,7 @@ struct PickerSheet: View {
                     engine.characterID = c.id
                 } label: {
                     VStack(spacing: 6) {
-                        Image(uiImage: Thumbnails.character(c))
-                            .resizable().scaledToFit()
+                        Portrait(spec: c)
                             .frame(height: 120)
                             .opacity(locked ? 0.55 : 1)
                         HStack(spacing: 4) {
@@ -128,7 +127,7 @@ struct PickerSheet: View {
                             engine.partnerID = c.id
                         } label: {
                             VStack(spacing: 4) {
-                                Image(uiImage: Thumbnails.character(c)).resizable().scaledToFit().frame(width: 70, height: 70)
+                                Portrait(spec: c).frame(width: 70, height: 70)
                                     .opacity(store.pro ? 1 : 0.55)
                                 Text(c.name).font(.caption.weight(.semibold))
                             }
@@ -147,7 +146,7 @@ struct PickerSheet: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 12)], spacing: 12) {
                 Button { engine.accessoryID = "" } label: {
                     VStack(spacing: 4) {
-                        Image(uiImage: Thumbnails.character(Cast.spec(engine.characterID))).resizable().scaledToFit().frame(height: 80)
+                        Portrait(spec: Cast.spec(engine.characterID)).frame(height: 80)
                         Text("None").font(.caption.weight(.semibold))
                     }
                     .frame(maxWidth: .infinity).padding(.vertical, 8)
@@ -161,7 +160,7 @@ struct PickerSheet: View {
                         engine.accessoryID = a.id
                     } label: {
                         VStack(spacing: 4) {
-                            Image(uiImage: Thumbnails.character(Cast.spec(engine.characterID), accessory: a.id)).resizable().scaledToFit().frame(height: 80)
+                            Portrait(spec: Cast.spec(engine.characterID), accessory: a.id).frame(height: 80)
                                 .opacity(locked ? 0.55 : 1)
                             HStack(spacing: 3) {
                                 Text(a.name).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
@@ -186,8 +185,7 @@ struct PickerSheet: View {
                     engine.stageID = s.id
                 } label: {
                     VStack(spacing: 8) {
-                        Image(uiImage: Thumbnails.stage(s))
-                            .resizable().scaledToFill()
+                        StagePicture(spec: s)
                             .frame(height: 96)
                             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                             .opacity(locked ? 0.55 : 1)
@@ -338,8 +336,10 @@ struct SettingsSheet: View {
                 if debugUnlocked || isSimulator {
                     Section {
                         Button("Simulate viewers and hinge") { showDebug = true; sheet = nil }
-                        Text(engine.diagnostics.isEmpty ? String(localized: "Camera not running") : engine.diagnostics)
-                            .font(.caption.monospaced()).foregroundStyle(.secondary)
+                        TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                            Text(engine.diagnostics.isEmpty ? String(localized: "Camera not running") : engine.diagnostics + "\n" + engine.loadReport)
+                                .font(.caption.monospaced()).foregroundStyle(.secondary)
+                        }
                         if let e = Synth.shared.lastError { Text("Audio: \(e)").font(.caption.monospaced()).foregroundStyle(.orange) }
                     } header: {
                         Text("Developer")
@@ -371,7 +371,7 @@ struct PaywallSheet: View {
                 VStack(spacing: 22) {
                     HStack(spacing: -14) {
                         ForEach(Showpieces.all) { c in
-                            Image(uiImage: Thumbnails.character(c)).resizable().scaledToFit().frame(width: 104, height: 104)
+                            Portrait(spec: c).frame(width: 104, height: 104)
                         }
                     }
                     .padding(.top, 8)
@@ -477,7 +477,9 @@ struct DebugPanel: View {
                 Text("Box").tag("diorama")
             }
             .pickerStyle(.segmented)
-            Text(engine.diagnostics).font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(2)
+            TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                Text(engine.diagnostics + "\n" + engine.loadReport).font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(3)
+            }
         }
         .font(.caption)
         .padding(14)

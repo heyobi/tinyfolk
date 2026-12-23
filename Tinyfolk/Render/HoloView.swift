@@ -16,6 +16,8 @@ final class HoloView: UIView {
     private var shownPresentation: Presentation?
     private var shownFold: CGRect?
     private var shownSize: CGSize = .zero
+    private var shownFPS = 60
+    private var shownHot = false
 
     init(engine: Engine) {
         self.engine = engine
@@ -35,7 +37,7 @@ final class HoloView: UIView {
         }
         upperView.pointOfView = engine.world.camUpper
         lowerView.pointOfView = engine.world.camLower
-        upperView.isHidden = true
+        showUpper(false)
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped(_:))))
         isAccessibilityElement = true
         accessibilityLabel = String(localized: "Tinyfolk stage")
@@ -75,6 +77,30 @@ final class HoloView: UIView {
         lastTime = t
         engine.tick(t: t, dt: dt)
         arrange(force: false)
+        adapt()
+    }
+
+    /// The upper view only draws while it is on screen; hidden, it would still cost a full render.
+    private func showUpper(_ on: Bool) {
+        upperView.isHidden = !on
+        upperView.rendersContinuously = on
+        upperView.isPlaying = on
+    }
+
+    /// Fewer frames behind a sheet or on a hot phone; a hot phone also gets a cheaper picture.
+    private func adapt() {
+        let fps = engine.targetFPS
+        if fps != shownFPS {
+            shownFPS = fps
+            for v in [upperView, lowerView] { v.preferredFramesPerSecond = fps }
+            let f = Float(fps)
+            link?.preferredFrameRateRange = CAFrameRateRange(minimum: min(30, f), maximum: f, preferred: f)
+        }
+        if engine.hot != shownHot {
+            shownHot = engine.hot
+            for v in [upperView, lowerView] { v.antialiasingMode = shownHot ? .multisampling2X : .multisampling4X }
+            engine.world.setGlow(!shownHot)
+        }
     }
 
     /// Positions the two scene views for the presentation the world is actually showing.
@@ -85,12 +111,12 @@ final class HoloView: UIView {
         shownFold = fold
         shownSize = bounds.size
         if p == .stage, let f = fold {
-            upperView.isHidden = false
+            showUpper(true)
             // Split in the middle of the fold strip: the strip is screen too, and leaving it empty showed as a dark line.
             upperView.frame = CGRect(x: 0, y: 0, width: bounds.width, height: f.midY)
             lowerView.frame = CGRect(x: 0, y: f.midY, width: bounds.width, height: bounds.height - f.midY)
         } else {
-            upperView.isHidden = true
+            showUpper(false)
             lowerView.frame = bounds
         }
         backgroundColor = engine.world.stage.background

@@ -1,5 +1,6 @@
 import XCTest
 import simd
+import Combine
 @testable import Tinyfolk
 
 final class ViewerTests: XCTestCase {
@@ -324,5 +325,43 @@ final class ProFeatureTests: XCTestCase {
             run(400)
             XCTAssertEqual(tricks, 1, "a second tap does not restart a running trick")
         }
+    }
+}
+
+final class SmoothnessTests: XCTestCase {
+    /// Camera frames arrive 60 times a second; they must not redraw the interface.
+    @MainActor
+    func testCameraFramesDoNotRedrawTheInterface() {
+        let e = Engine()
+        var redraws = 0
+        let watch = e.objectWillChange.sink { redraws += 1 }
+        for i in 0..<120 {
+            e.tracker.onFrame?(FaceTracker.Frame(faces: [], camera: CameraModel(imageSize: SIMD2(480, 640), longSideFOV: 70),
+                                                 time: Double(i) / 60, diagnostics: "frame \(i)", locals: [], brightness: 0.5))
+        }
+        XCTAssertEqual(redraws, 0)
+        XCTAssertEqual(e.diagnostics, "frame 119")
+        watch.cancel()
+    }
+
+    @MainActor
+    func testFewerFramesBehindSheets() {
+        let e = Engine()
+        XCTAssertEqual(e.targetFPS, 60)
+        e.cover = .partly
+        XCTAssertEqual(e.targetFPS, 30)
+        e.cover = .fully
+        XCTAssertEqual(e.targetFPS, 10)
+    }
+
+    /// Portraits are drawn off the main thread and then come straight from memory.
+    func testPortraitsAreDrawnInTheBackground() async {
+        let c = Cast.spec("opal")
+        let key = "test-" + UUID().uuidString
+        var onMain = true
+        await Thumbnails.load(key) { onMain = Thread.isMainThread; return Thumbnails.character(c, accessory: "halo") }
+        XCTAssertNotNil(Thumbnails.cached(key))
+        XCTAssertFalse(onMain, "never on the main thread")
+        await Thumbnails.load(key) { XCTFail("drawn twice"); return UIImage() }
     }
 }

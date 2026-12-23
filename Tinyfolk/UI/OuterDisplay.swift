@@ -30,8 +30,7 @@ struct OuterCompanion: View {
             ZStack {
                 LinearGradient(colors: [Color(uiColor: engine.world.stage.background), .black], startPoint: .top, endPoint: .bottom)
                 VStack(spacing: 14) {
-                    Image(uiImage: Thumbnails.character(spec))
-                        .resizable().scaledToFit()
+                    Portrait(spec: spec)
                         .frame(maxWidth: 260)
                         .offset(y: CGFloat(sin(t * 2.4)) * 6)
                         .rotationEffect(.degrees(sin(t * 1.2) * 4))
