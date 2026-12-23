@@ -114,9 +114,9 @@ final class HoloView: UIView {
     }
 
     /// One frame of the 3D view as the viewer sees it (upper half above the lower one on a half-open iPhone Duo).
-    func clipFrame() -> UIImage {
+    func clipFrame(pixelHeight: CGFloat) -> UIImage {
         let f = UIGraphicsImageRendererFormat()
-        f.scale = window?.screen.scale ?? 3
+        f.scale = max(1, pixelHeight / max(bounds.height, 1))
         f.opaque = true
         return UIGraphicsImageRenderer(size: bounds.size, format: f).image { ctx in
             (backgroundColor ?? .black).setFill()

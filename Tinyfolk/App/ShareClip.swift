@@ -20,6 +20,8 @@ final class ShareClip: ObservableObject {
     private var adaptor: AVAssetWriterInputPixelBufferAdaptor?
     private var link: CADisplayLink?
     private var frame: Int64 = 0
+    private var startedAt: CFTimeInterval = 0
+    private var lastPTS: Double = -1
     private var size: CGSize = .zero
     private weak var source: HoloView?
     private var url: URL?
@@ -57,6 +59,8 @@ final class ShareClip: ObservableObject {
             return
         }
         frame = 0
+        lastPTS = -1
+        startedAt = CACurrentMediaTime()
         progress = 0
         making = true
         Haptics.shared.soft(0.5)
@@ -68,13 +72,16 @@ final class ShareClip: ObservableObject {
 
     fileprivate func tick() {
         guard making, let view = source, let input, let adaptor else { return }
-        let total = Int64(Self.seconds * Double(Self.fps))
-        if frame >= total { finish(); return }
+        // Real time, not frame count: if a device captures slower than 30 fps the clip is still 5 seconds long and
+        // plays at true speed.
+        let elapsed = CACurrentMediaTime() - startedAt
+        if elapsed >= Self.seconds { finish(); return }
+        guard elapsed - lastPTS >= 1 / Double(Self.fps) * 0.9 else { return }
         guard input.isReadyForMoreMediaData, let pool = adaptor.pixelBufferPool else { return }
         var pb: CVPixelBuffer?
         CVPixelBufferPoolCreatePixelBuffer(nil, pool, &pb)
         guard let pb else { return }
-        let image = view.clipFrame()
+        let image = view.clipFrame(pixelHeight: size.height)
         CVPixelBufferLockBaseAddress(pb, [])
         if let ctx = CGContext(data: CVPixelBufferGetBaseAddress(pb), width: Int(size.width), height: Int(size.height),
                                bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(pb), space: CGColorSpaceCreateDeviceRGB(),
@@ -90,9 +97,10 @@ final class ShareClip: ObservableObject {
             }
         }
         CVPixelBufferUnlockBaseAddress(pb, [])
-        adaptor.append(pb, withPresentationTime: CMTime(value: frame, timescale: Self.fps))
+        adaptor.append(pb, withPresentationTime: CMTime(seconds: elapsed, preferredTimescale: 600))
+        lastPTS = elapsed
         frame += 1
-        progress = Double(frame) / Double(total)
+        progress = min(1, elapsed / Self.seconds)
     }
 
     private func finish() {

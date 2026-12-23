@@ -54,7 +54,8 @@ enum Wardrobe {
     }
 
     static let crown = Accessory(id: "crown", name: String(localized: "Crown"), free: false) { n, r in
-        let gold = Mat.clay(UIColor(hex: 0xF4C430), rough: 0.25, metal: 0.9)
+        let gold = Mat.clay(UIColor(hex: 0xFFCB3D), rough: 0.35, metal: 0.45)
+        gold.emission.contents = UIColor(hex: 0x6B4A00)
         let rr = CGFloat(r * 0.62)
         part(cyl(rr, 0.05), gold, n, at: v(0, 0.01, 0)).geometry?.materials = [gold]
         for k in 0..<6 {

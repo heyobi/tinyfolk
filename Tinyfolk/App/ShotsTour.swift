@@ -116,7 +116,7 @@ struct ShotsTour {
         if let v = engine.holoView {
             let clip = ShareClip()
             clip.start(from: v)
-            try? await Task.sleep(for: .seconds(7.5))
+            for _ in 0..<60 where clip.ready == nil { try? await Task.sleep(for: .seconds(0.5)) }
             var json = "{\"made\":false}"
             if let u = clip.ready {
                 let asset = AVURLAsset(url: u)
