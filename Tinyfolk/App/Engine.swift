@@ -31,6 +31,10 @@ final class Engine: ObservableObject {
     @Published var askReview = false
     /// The camera runs but has not seen a face for a few seconds (shown as a gentle hint).
     @Published private(set) var cantSeeViewer = false
+    /// Smoothed scene brightness 0…1 from the camera (1 when unknown).
+    private(set) var brightness: Float = 1
+    /// True while the camera cannot see the viewer and the room looks too dark.
+    @Published private(set) var tooDark = false
     /// Seconds a real (camera-tracked) viewer has watched in this session.
     private(set) var watchedSeconds: Double = 0
     private var noFaceFor: Double = 0
@@ -302,10 +306,16 @@ final class Engine: ObservableObject {
             events = viewers.update(dets, t: t)
         } else if let f = latestFrame, !frameConsumed {
             frameConsumed = true
-            let dets = f.faces.map { box -> Detection in
-                let local = f.camera.position(of: box)
-                return Detection(position: eye(fromCamera: local, layout: l), looking: abs(box.yaw ?? 0) < 0.42)
+            let dets: [Detection]
+            if let locals = f.locals {
+                dets = locals.map { Detection(position: eye(fromCamera: $0.eye, layout: l), looking: $0.looking) }
+            } else {
+                dets = f.faces.map { box -> Detection in
+                    let local = f.camera.position(of: box)
+                    return Detection(position: eye(fromCamera: local, layout: l), looking: abs(box.yaw ?? 0) < 0.42)
+                }
             }
+            if let b = f.brightness { brightness = brightness * 0.9 + b * 0.1 }
             events = viewers.update(dets, t: f.time)
         } else if tracking != .running {
             events = viewers.update([], t: t)
@@ -319,6 +329,8 @@ final class Engine: ObservableObject {
         if realViewer { watchedSeconds += Double(dt); noFaceFor = 0 } else if tracking == .running && !simulate { noFaceFor += Double(dt) } else { noFaceFor = 0 }
         let lost = noFaceFor > (cantSeeViewer ? 1.5 : 4) && !ShotsTour.active
         if lost != cantSeeViewer { cantSeeViewer = lost }
+        let dark = lost && brightness < (tracker.usesARKit ? 0.12 : 0.16)
+        if dark != tooDark { tooDark = dark }
         onScreen += Double(dt)
         if !effectWorked && (watchedSeconds >= 8 || onScreen >= 25) && !ShotsTour.active {
             effectWorked = true
@@ -444,6 +456,23 @@ final class Engine: ObservableObject {
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             body()
         }
+    }
+
+    /// What the "Report a problem" form sends: device, system, app version and how tracking is doing. No personal
+    /// data and nothing from the camera.
+    func problemReport() -> String {
+        var u = utsname()
+        uname(&u)
+        let model = withUnsafePointer(to: &u.machine) { $0.withMemoryRebound(to: CChar.self, capacity: 64) { String(cString: $0) } }
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
+        let lines = [
+            "Device: \(model) · iOS \(UIDevice.current.systemVersion) · Tinyfolk \(v) (\(b))",
+            "Fold: \(geometry.fold != nil ? "yes" : "no") · hinge \(effectiveHinge.map { String(format: "%.0f°", $0) } ?? "–") · view \(presentation)",
+            "Tracking: \(tracking) · \(tracker.usesARKit ? "ARKit" : "Vision") · viewers \(viewerCount) · light \(String(format: "%.2f", brightness))",
+            "Last: \(diagnostics)",
+        ]
+        return lines.joined(separator: "\n")
     }
 
     /// Removes Pro-only choices when Pro is not (or no longer) unlocked.

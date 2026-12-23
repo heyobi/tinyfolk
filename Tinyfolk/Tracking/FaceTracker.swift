@@ -15,7 +15,15 @@ final class FaceTracker: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate 
         var camera: CameraModel
         var time: Double
         var diagnostics: String
+        /// ARKit: eye positions already in the camera frame (Vision leaves this nil and gives boxes).
+        var locals: [ARFaceSource.Face]? = nil
+        /// Scene brightness 0…1, if known.
+        var brightness: Float? = nil
     }
+
+    /// TrueDepth devices track with ARKit (true 3-D eyes); others with Vision on the plain camera.
+    private lazy var ar: ARFaceSource? = ARFaceSource.supported ? ARFaceSource() : nil
+    var usesARKit: Bool { ar != nil }
 
     let session = AVCaptureSession()
     private let queue = DispatchQueue(label: "tinyfolk.faces", qos: .userInteractive)
@@ -48,6 +56,7 @@ final class FaceTracker: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate 
 
     /// Screen orientation and a key for the display in use (inner/outer/phone), set from the main thread.
     func setContext(interface: UIInterfaceOrientation, key: String) {
+        ar?.setInterface(interface)
         lock.lock()
         _interface = interface
         _contextKey = key
@@ -65,6 +74,18 @@ final class FaceTracker: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate 
 
     func start() {
         guard Self.authorized else { return }
+        if let ar {
+            ar.onFaces = { [weak self] faces, light, t in
+                guard let self else { return }
+                let d = "ARKit · faces \(faces.count) · light " + (light.map { String(format: "%.2f", $0) } ?? "?")
+                self.onFrame?(Frame(faces: [], camera: CameraModel(imageSize: SIMD2(1, 1), longSideFOV: 70), time: t,
+                                    diagnostics: d, locals: faces, brightness: light))
+            }
+            ar.setInterface(context().0)
+            ar.start()
+            onRunning?(true)
+            return
+        }
         queue.async { [weak self] in
             guard let self else { return }
             if !self.configured { self.configure() }
@@ -75,6 +96,10 @@ final class FaceTracker: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate 
     }
 
     func stop() {
+        if let ar {
+            if ar.running { ar.stop(); onRunning?(false) }
+            return
+        }
         queue.async { [weak self] in
             guard let self, self.session.isRunning else { return }
             self.session.stopRunning()
@@ -178,7 +203,22 @@ final class FaceTracker: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate 
             }
         }
         let diagnostics = "faces \(faces.count)/\(observations.count) · orientation \(orientation.rawValue)\(locked ? " locked" : "") · fov \(Int(fov))°"
-        let frame = Frame(faces: faces, camera: CameraModel(imageSize: SIMD2(w, h), longSideFOV: fov), time: now, diagnostics: diagnostics)
+        let light = Self.brightness(pb)
+        let frame = Frame(faces: faces, camera: CameraModel(imageSize: SIMD2(w, h), longSideFOV: fov), time: now,
+                          diagnostics: diagnostics + String(format: " · light %.2f", light), brightness: light)
         DispatchQueue.main.async { [weak self] in self?.onFrame?(frame) }
+    }
+
+    /// Mean luma 0…1 of the camera frame's Y plane, sampled sparsely (cheap).
+    static func brightness(_ pb: CVPixelBuffer) -> Float {
+        CVPixelBufferLockBaseAddress(pb, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(pb, .readOnly) }
+        guard CVPixelBufferGetPlaneCount(pb) > 0, let base = CVPixelBufferGetBaseAddressOfPlane(pb, 0) else { return 1 }
+        let w = CVPixelBufferGetWidthOfPlane(pb, 0), h = CVPixelBufferGetHeightOfPlane(pb, 0)
+        let row = CVPixelBufferGetBytesPerRowOfPlane(pb, 0)
+        let p = base.assumingMemoryBound(to: UInt8.self)
+        var sum = 0, n = 0
+        for y in stride(from: 0, to: h, by: 16) { for x in stride(from: 0, to: w, by: 16) { sum += Int(p[y * row + x]); n += 1 } }
+        return n > 0 ? Float(sum) / Float(n) / 255 : 1
     }
 }

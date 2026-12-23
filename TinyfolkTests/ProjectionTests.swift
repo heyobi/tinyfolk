@@ -159,4 +159,23 @@ final class ProjectionTests: XCTestCase {
         XCTAssertFalse(ReviewGate.shouldAsk(watched: 5))
         XCTAssertFalse(ReviewGate.shouldAsk(watched: 29))
     }
+
+    // MARK: ARKit face maths
+
+    /// Whichever way ARKit's view space is mirrored, a face to the viewer's right ends up at +x, depth is positive.
+    func testARFaceSideIsResolvedFromTheFaceAxis() {
+        // View space not mirrored: the face's x axis (its own left) points to view +x; person sits at view -x.
+        let a = ARFaceMath.local(eyeView: SIMD3(-0.05, 0.02, -0.35), faceXAxisView: SIMD3(1, 0, 0))
+        // Mirrored view space: everything in x flips, including the face axis.
+        let b = ARFaceMath.local(eyeView: SIMD3(0.05, 0.02, -0.35), faceXAxisView: SIMD3(-1, 0, 0))
+        XCTAssertEqual(a, b)
+        XCTAssertGreaterThan(a.x, 0)
+        XCTAssertEqual(a.z, 0.35, accuracy: 1e-6)
+    }
+
+    func testARFaceLooking() {
+        XCTAssertTrue(ARFaceMath.looking(faceZAxisView: SIMD3(0, 0, 1), facePositionView: SIMD3(0, 0, -0.4)))
+        XCTAssertFalse(ARFaceMath.looking(faceZAxisView: SIMD3(1, 0, 0.2), facePositionView: SIMD3(0, 0, -0.4)))
+        XCTAssertEqual(ARFaceMath.brightness(ambientIntensity: 2000), 1)
+    }
 }

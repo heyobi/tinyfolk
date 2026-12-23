@@ -257,6 +257,14 @@ struct SettingsSheet: View {
     @AppStorage("haptics") private var haptics = true
     @AppStorage("debugUnlocked") private var debugUnlocked = false
     @State private var versionTaps = 0
+    @State private var copied = false
+
+    private var problemURL: URL {
+        var c = URLComponents(string: "https://github.com/heyobi/tinyfolk/issues/new")!
+        c.queryItems = [URLQueryItem(name: "title", value: "Problem: "),
+                        URLQueryItem(name: "body", value: "What happened?\n\n\n---\n" + engine.problemReport())]
+        return c.url!
+    }
 
     var body: some View {
         NavigationStack {
@@ -301,6 +309,16 @@ struct SettingsSheet: View {
                     Label("A second person walking up gets a wave.", systemImage: "hand.wave")
                 }
                 .font(.subheadline)
+                Section {
+                    Button { UIPasteboard.general.string = engine.problemReport(); copied = true } label: {
+                        Label(copied ? String(localized: "Details copied") : String(localized: "Copy details for support"), systemImage: copied ? "checkmark" : "doc.on.doc")
+                    }
+                    Link(destination: problemURL) { Label("Report on GitHub", systemImage: "exclamationmark.bubble") }
+                } header: {
+                    Text("Something not working?")
+                } footer: {
+                    Text("Shares your device model, iOS version and how head tracking is doing. No photos, no personal data.")
+                }
                 Section("About") {
                     Link(destination: URL(string: "https://heyobi.github.io/tinyfolk/")!) { Label("Website", systemImage: "safari") }
                     Link(destination: URL(string: "https://github.com/heyobi/tinyfolk/blob/main/PRIVACY.md")!) { Label("Privacy", systemImage: "hand.raised") }

@@ -365,6 +365,34 @@
         }
       }
     },
+    "Copy details for support": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Destek için ayrıntıları kopyala"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar detalles para soporte"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar detalhes para o suporte"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details für den Support kopieren"
+          }
+        }
+      }
+    },
     "Cosmo, Tuck, Kumo and Lumen, each with their own dance.": {
       "localizations": {
         "tr": {
@@ -473,6 +501,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tanzparty"
+          }
+        }
+      }
+    },
+    "Details copied": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayrıntılar kopyalandı"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalles copiados"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalhes copiados"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details kopiert"
           }
         }
       }
@@ -1089,6 +1145,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "So geht's"
+          }
+        }
+      }
+    },
+    "It's too dark for the camera to see you. Turn on a light or face a window.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kameranın seni görmesi için ortam çok karanlık. Bir ışık aç ya da pencereye dön."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Está demasiado oscuro para que la cámara te vea. Enciende una luz o mira hacia una ventana."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Está escuro demais para a câmera ver você. Acenda uma luz ou fique de frente para uma janela."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es ist zu dunkel, damit die Kamera dich sieht. Mach ein Licht an oder dreh dich zu einem Fenster."
           }
         }
       }
@@ -1793,6 +1877,34 @@
         }
       }
     },
+    "Report on GitHub": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub'da bildir"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reportar en GitHub"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relatar no GitHub"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf GitHub melden"
+          }
+        }
+      }
+    },
     "Restore purchase": {
       "localizations": {
         "tr": {
@@ -2017,6 +2129,34 @@
         }
       }
     },
+    "Shares your device model, iOS version and how head tracking is doing. No photos, no personal data.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cihaz modelini, iOS sürümünü ve kafa takibinin durumunu paylaşır. Fotoğraf ya da kişisel veri yok."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparte el modelo de tu dispositivo, la versión de iOS y cómo va el seguimiento de la cabeza. Sin fotos ni datos personales."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartilha o modelo do aparelho, a versão do iOS e como está o rastreamento da cabeça. Sem fotos nem dados pessoais."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teilt dein Gerätemodell, die iOS-Version und wie das Head Tracking läuft. Keine Fotos, keine persönlichen Daten."
+          }
+        }
+      }
+    },
     "Sit right in front": {
       "localizations": {
         "tr": {
@@ -2097,6 +2237,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Solo"
+          }
+        }
+      }
+    },
+    "Something not working?": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir şey çalışmıyor mu?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Algo no funciona?"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algo não funciona?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funktioniert etwas nicht?"
           }
         }
       }

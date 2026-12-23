@@ -87,7 +87,10 @@ struct TrackingHint: View {
 
     var body: some View {
         Group {
-            if engine.cantSeeViewer {
+            if engine.tooDark {
+                Label("It's too dark for the camera to see you. Turn on a light or face a window.", systemImage: "lightbulb")
+                    .pill()
+            } else if engine.cantSeeViewer {
                 Label("Can't see you. Face the screen, with some light on your face.", systemImage: "eye.slash")
                     .pill()
             } else if guideSeen && engine.presentation == .stage && (engine.tracking == .off || engine.tracking == .needsPermission || engine.tracking == .denied) {
