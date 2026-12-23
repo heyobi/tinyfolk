@@ -630,7 +630,7 @@ final class World {
         face("left", d, fh, SIMD3(-w / 2, mid, -d / 2), SIMD3(0, .pi / 2, 0), floor: false)
         face("right", d, fh, SIMD3(w / 2, mid, -d / 2), SIMD3(0, -.pi / 2, 0), floor: false)
         boxFaces["apron"]?.isHidden = lift <= 0
-        if lift > 0 { face("apron", w, lift, SIMD3(0, -h / 2 + lift / 2, -0.0004), SIMD3(0, 0, 0), floor: true) }
+        if lift > 0 { face("apron", w * 1.02, lift + 0.002, SIMD3(0, -h / 2 + lift / 2 - 0.001, -0.0004), SIMD3(0, 0, 0), floor: true) }
     }
 
     private func placeLights() {

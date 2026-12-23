@@ -144,10 +144,14 @@ enum Tex {
                 UIColor(white: 1, alpha: 0.35 + r.next() * 0.6).setFill()
                 c.fillEllipse(in: CGRect(x: x, y: y, width: rad, height: rad))
             }
+            // A crescent: the moon with a second circle cut out of it.
+            c.saveGState()
+            c.addRect(CGRect(origin: .zero, size: s))
+            c.addEllipse(in: CGRect(x: 379, y: 235, width: 100, height: 100))
+            c.clip(using: .evenOdd)
             UIColor(hex: 0xFFF3D6).setFill()
             c.fillEllipse(in: CGRect(x: 350, y: 250, width: 100, height: 100))
-            UIColor(hex: 0x070A22, alpha: 0.9).setFill()
-            c.fillEllipse(in: CGRect(x: 379, y: 235, width: 100, height: 100))
+            c.restoreGState()
             // Distant rooftops with a few lit windows.
             var x: CGFloat = 0
             while x < s.width {
