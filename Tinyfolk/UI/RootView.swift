@@ -30,6 +30,8 @@ struct RootView: View {
     @EnvironmentObject var engine: Engine
     @EnvironmentObject var store: Store
     @EnvironmentObject var recorder: Recorder
+    @EnvironmentObject var clip: ShareClip
+    @State private var recordChoice = false
     @Environment(\.requestReview) private var requestReview
     @State private var sheet: Sheet?
     @State private var lastTouch = Date()
@@ -61,6 +63,9 @@ struct RootView: View {
     private var withSheets: some View {
         stage
         .sheet(item: $sheet) { s in sheetView(s) }
+        .sheet(isPresented: Binding(get: { clip.ready != nil }, set: { if !$0 { clip.ready = nil } })) {
+            if let u = clip.ready { ShareSheet(items: [u]) { clip.ready = nil }.presentationDetents([.medium, .large]) }
+        }
         .sheet(isPresented: Binding(get: { recorder.preview != nil }, set: { if !$0 { recorder.preview = nil } })) {
             if let p = recorder.preview { PreviewController(controller: p) { recorder.preview = nil }.ignoresSafeArea() }
         }
@@ -114,6 +119,12 @@ struct RootView: View {
         }
     }
 
+    private func makeClip() {
+        guard let v = engine.holoView, !clip.making else { return }
+        withAnimation(.easeOut(duration: 0.3)) { controlsVisible = false }
+        clip.start(from: v)
+    }
+
     private func touched() {
         lastTouch = Date()
         if !controlsVisible { withAnimation(.easeOut(duration: 0.25)) { controlsVisible = true } }
@@ -147,7 +158,9 @@ struct RootView: View {
                     .padding(.horizontal, 30)
                     .transition(.opacity)
             }
-            if (!ShotsTour.active || ShotsTour.firstRun) && !showGuide {
+            if clip.making {
+                ClipProgress(progress: clip.progress)
+            } else if (!ShotsTour.active || ShotsTour.firstRun) && !showGuide {
                 TrackingHint(guideSeen: guideSeen)
             }
             Spacer()
@@ -172,6 +185,11 @@ struct RootView: View {
                 .padding(.horizontal, 20)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
+            if engine.proNudge && !store.pro && !showGuide && sheet == nil {
+                ProNudge(open: { engine.proNudge = false; sheet = .paywall }, close: { withAnimation { engine.proNudge = false } })
+                    .padding(.horizontal, 20)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
             if showDebug {
                 DebugPanel(close: { showDebug = false })
                     .padding(.horizontal, 12)
@@ -192,10 +210,16 @@ struct RootView: View {
             RoundButton(symbol: "face.smiling", label: "Friends") { touched(); sheet = .picker(.cast) }
             RoundButton(symbol: "sparkles", label: "Stages") { touched(); sheet = .picker(.stages) }
             RoundButton(symbol: engine.musicOn ? "music.note" : "speaker.slash", label: "Music") { touched(); sheet = .picker(.music) }
-            RoundButton(symbol: recorder.recording ? "stop.circle.fill" : "record.circle", label: recorder.recording ? "Stop recording" : "Record",
+            RoundButton(symbol: recorder.recording ? "stop.circle.fill" : "square.and.arrow.up", label: recorder.recording ? "Stop recording" : "Share a clip",
                         tint: recorder.recording ? .red : nil) {
                 touched()
-                if !store.pro { sheet = .paywall } else { recorder.toggle() }
+                if recorder.recording { recorder.stop(); return }
+                // Everyone: a 5-second clip in one tap. Pro also offers a long recording with sound.
+                if store.pro { recordChoice = true } else { makeClip() }
+            }
+            .confirmationDialog("Share", isPresented: $recordChoice) {
+                Button("5-second clip") { makeClip() }
+                Button("Long recording with sound") { recorder.start() }
             }
             RoundButton(symbol: "ellipsis", label: "Settings") { touched(); sheet = .settings }
         }
@@ -308,4 +332,40 @@ func foldFrame(_ proxy: GeometryProxy) -> CGRect? {
         }
     }
     return nil
+}
+
+struct ClipProgress: View {
+    let progress: Double
+    var body: some View {
+        HStack(spacing: 10) {
+            Circle().fill(.red).frame(width: 8, height: 8)
+            Text("Making a 5-second clip").font(.footnote.weight(.semibold))
+            ProgressView(value: progress).frame(width: 70)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 9)
+        .glass(Capsule())
+    }
+}
+
+/// The one gentle Pro offer, shown after the effect has worked.
+struct ProNudge: View {
+    let open: () -> Void
+    let close: () -> Void
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "sparkles").font(.title3).foregroundStyle(Color.accentColor)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Enjoying your tiny friend?").font(.subheadline.bold())
+                Text("Four more friends and three stages are waiting in Tinyfolk Pro.").font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 4)
+            Button("Look", action: open).buttonStyle(.borderedProminent).controlSize(.small)
+            Button(action: close) { Image(systemName: "xmark").font(.caption.bold()) }
+                .buttonStyle(.plain).foregroundStyle(.secondary)
+                .accessibilityLabel(Text("Close"))
+        }
+        .padding(14)
+        .glass(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .frame(maxWidth: 460)
+    }
 }

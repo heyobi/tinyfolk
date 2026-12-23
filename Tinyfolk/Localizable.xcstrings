@@ -29,6 +29,34 @@
         }
       }
     },
+    "5-second clip": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 saniyelik klip"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clip de 5 segundos"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipe de 5 segundos"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5-Sekunden-Clip"
+          }
+        }
+      }
+    },
     "A second person walking up gets a wave.": {
       "localizations": {
         "tr": {
@@ -309,6 +337,34 @@
         }
       }
     },
+    "Enjoying your tiny friend?": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minik arkadaşını sevdin mi?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Te gusta tu amiguito?"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gostando do seu amiguinho?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gefällt dir dein kleiner Freund?"
+          }
+        }
+      }
+    },
     "Every piece is played live on your device by a small synthesizer. The cast dances to the beat.": {
       "localizations": {
         "tr": {
@@ -473,6 +529,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vier weitere Freunde"
+          }
+        }
+      }
+    },
+    "Four more friends and three stages are waiting in Tinyfolk Pro.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tinyfolk Pro'da dört yeni arkadaş ve üç sahne seni bekliyor."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuatro amigos y tres escenarios más te esperan en Tinyfolk Pro."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mais quatro amigos e três palcos esperam por você no Tinyfolk Pro."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vier weitere Freunde und drei Bühnen warten in Tinyfolk Pro."
           }
         }
       }
@@ -753,6 +837,118 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lass dich sehen"
+          }
+        }
+      }
+    },
+    "Long recording with sound": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesli uzun kayıt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabación larga con sonido"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gravação longa com som"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lange Aufnahme mit Ton"
+          }
+        }
+      }
+    },
+    "Long recordings": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzun kayıtlar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabaciones largas"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gravações longas"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lange Aufnahmen"
+          }
+        }
+      }
+    },
+    "Look": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bak"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ansehen"
+          }
+        }
+      }
+    },
+    "Making a 5-second clip": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 saniyelik klip hazırlanıyor"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creando un clip de 5 segundos"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Criando um clipe de 5 segundos"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5-Sekunden-Clip wird erstellt"
           }
         }
       }
@@ -1177,6 +1373,34 @@
         }
       }
     },
+    "Record as long as you like, with sound. Short clips stay free.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstediğin kadar, sesli kaydet. Kısa klipler ücretsiz kalır."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graba todo lo que quieras, con sonido. Los clips cortos siguen gratis."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grave quanto quiser, com som. Clipes curtos continuam grátis."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nimm so lange auf, wie du willst, mit Ton. Kurze Clips bleiben kostenlos."
+          }
+        }
+      }
+    },
     "Restore purchase": {
       "localizations": {
         "tr": {
@@ -1261,6 +1485,34 @@
         }
       }
     },
+    "See Pro": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro'yu gör"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver Pro"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver o Pro"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro ansehen"
+          }
+        }
+      }
+    },
     "See them in true 3D": {
       "localizations": {
         "tr": {
@@ -1313,6 +1565,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Einstellungen"
+          }
+        }
+      }
+    },
+    "Share": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paylaş"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartilhar"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teilen"
+          }
+        }
+      }
+    },
+    "Share a clip": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klip paylaş"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir un clip"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartilhar um clipe"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clip teilen"
           }
         }
       }
@@ -1485,6 +1793,34 @@
         }
       }
     },
+    "That one is part of Tinyfolk Pro. Enjoy the free friends first; you can unlock more anytime.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu, Tinyfolk Pro'nun bir parçası. Önce ücretsiz arkadaşların tadını çıkar; istediğin zaman daha fazlasını açabilirsin."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese es parte de Tinyfolk Pro. Disfruta primero de los amigos gratis; puedes desbloquear más cuando quieras."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esse faz parte do Tinyfolk Pro. Aproveite primeiro os amigos grátis; você pode desbloquear mais quando quiser."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der gehört zu Tinyfolk Pro. Genieß zuerst die kostenlosen Freunde; du kannst jederzeit mehr freischalten."
+          }
+        }
+      }
+    },
     "The 3D is drawn for your eyes, about an arm's length away. Move your head slowly to look around. One person at a time gets the true view.": {
       "localizations": {
         "tr": {
@@ -1537,6 +1873,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der App Store ist gerade nicht erreichbar. Versuche es später noch einmal."
+          }
+        }
+      }
+    },
+    "The clip could not be made. Please try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klip hazırlanamadı. Lütfen tekrar dene."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo crear el clip. Inténtalo de nuevo."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível criar o clipe. Tente de novo."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Clip konnte nicht erstellt werden. Bitte versuch es noch einmal."
           }
         }
       }

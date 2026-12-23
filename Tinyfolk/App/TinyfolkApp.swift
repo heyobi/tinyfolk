@@ -5,6 +5,7 @@ struct TinyfolkApp: App {
     @StateObject private var engine = Engine()
     @StateObject private var store = Store()
     @StateObject private var recorder = Recorder()
+    @StateObject private var clip = ShareClip()
     @Environment(\.scenePhase) private var phase
 
     init() {
@@ -17,6 +18,7 @@ struct TinyfolkApp: App {
                 .environmentObject(engine)
                 .environmentObject(store)
                 .environmentObject(recorder)
+                .environmentObject(clip)
                 .preferredColorScheme(.dark)
                 .task {
                     if ShotsTour.active { await ShotsTour(engine: engine).run() }

@@ -50,7 +50,7 @@ for i in $(seq 1 900); do
   fi
   sleep 1
 done
-cp "$DATA/Documents/shots/"*.json "$OUT"/ 2>/dev/null || true
+cp "$DATA/Documents/shots/"*.json "$DATA/Documents/shots/"*.mp4 "$OUT"/ 2>/dev/null || true
 for f in "$OUT"/*.json; do [ -f "$f" ] && echo "$(basename "$f"): $(cat "$f")"; done
 sips -g pixelWidth -g pixelHeight "$OUT"/*.png | grep pixel | paste - - || true
 xcrun simctl shutdown "$DEV" || true

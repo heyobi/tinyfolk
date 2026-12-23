@@ -1,4 +1,5 @@
 import SwiftUI
+import AVFoundation
 import simd
 
 /// App Store screenshot tour, only when launched with `-shots` (scripts/sim-shots.sh). Sets each scene up with
@@ -100,6 +101,23 @@ struct ShotsTour {
             await step("e2-noface-a", settle: false)
             try? await Task.sleep(for: .seconds(2.7))
             await step("e3-noface-b", settle: false)
+        }
+        // A real share clip, made the way the button makes it; its length and size go to clip.json.
+        if let v = engine.holoView {
+            let clip = ShareClip()
+            clip.start(from: v)
+            try? await Task.sleep(for: .seconds(7.5))
+            var json = "{\"made\":false}"
+            if let u = clip.ready {
+                let asset = AVURLAsset(url: u)
+                let d = (try? await asset.load(.duration))?.seconds ?? 0
+                let track = try? await asset.loadTracks(withMediaType: .video).first
+                let sz = (try? await track?.load(.naturalSize)) ?? .zero
+                let bytes = (try? FileManager.default.attributesOfItem(atPath: u.path)[.size] as? Int) ?? 0
+                json = String(format: "{\"made\":true,\"seconds\":%.2f,\"width\":%.0f,\"height\":%.0f,\"bytes\":%d}", d, sz.width, sz.height, bytes)
+                try? FileManager.default.copyItem(at: u, to: dir.appendingPathComponent("clip.mp4"))
+            }
+            write("clip.json", json)
         }
     }
 

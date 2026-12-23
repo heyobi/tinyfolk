@@ -6,6 +6,12 @@ struct PickerSheet: View {
     @EnvironmentObject var store: Store
     @State var tab: PickerTab
     @Binding var sheet: Sheet?
+    @State private var lockedHint = false
+
+    /// Before the effect has worked, a locked item explains itself instead of jumping to the paywall.
+    private func lockedTapped() {
+        if engine.effectWorked { sheet = .paywall } else { withAnimation(.spring(duration: 0.35)) { lockedHint = true } }
+    }
 
     var body: some View {
         NavigationStack {
@@ -17,6 +23,20 @@ struct PickerSheet: View {
                         Text("Music").tag(PickerTab.music)
                     }
                     .pickerStyle(.segmented)
+                    if lockedHint {
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: "lock.fill").foregroundStyle(.secondary)
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("That one is part of Tinyfolk Pro. Enjoy the free friends first; you can unlock more anytime.")
+                                    .font(.footnote)
+                                Button("See Pro") { sheet = .paywall }.font(.footnote.weight(.semibold))
+                            }
+                        }
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(0.07)))
+                        .transition(.opacity)
+                    }
                     switch tab {
                     case .cast: castGrid
                     case .stages: stageGrid
@@ -52,7 +72,7 @@ struct PickerSheet: View {
             ForEach(Cast.all) { c in
                 let locked = !c.free && !store.pro
                 Button {
-                    if locked { sheet = .paywall; return }
+                    if locked { lockedTapped(); return }
                     engine.characterID = c.id
                 } label: {
                     VStack(spacing: 6) {
@@ -81,7 +101,7 @@ struct PickerSheet: View {
             ForEach(Stages.all) { s in
                 let locked = !s.free && !store.pro
                 Button {
-                    if locked { sheet = .paywall; return }
+                    if locked { lockedTapped(); return }
                     engine.stageID = s.id
                 } label: {
                     VStack(spacing: 8) {
@@ -115,7 +135,7 @@ struct PickerSheet: View {
                 let locked = !p.free && !store.pro
                 let current = engine.songID == p.id && engine.musicOn
                 Button {
-                    if locked { sheet = .paywall; return }
+                    if locked { lockedTapped(); return }
                     engine.songID = p.id
                     if !engine.musicOn { engine.musicOn = true }
                 } label: {
@@ -265,7 +285,7 @@ struct PaywallSheet: View {
                         feature("face.smiling", "Four more friends", "Cosmo, Tuck, Kumo and Lumen, each with their own dance.")
                         feature("sparkles", "Three more stages", "Tide Pool, First Snow and Lamp Library.")
                         feature("music.note", "Four more pieces", "Bossa Lumen, Greensleeves, The Entertainer and Wiegenlied.")
-                        feature("record.circle", "Screen recording", "Capture your tiny friend and share the clip.")
+                        feature("record.circle", "Long recordings", "Record as long as you like, with sound. Short clips stay free.")
                     }
                     .padding(18)
                     .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.primary.opacity(0.06)))

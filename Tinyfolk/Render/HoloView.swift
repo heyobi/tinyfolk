@@ -20,6 +20,7 @@ final class HoloView: UIView {
     init(engine: Engine) {
         self.engine = engine
         super.init(frame: .zero)
+        engine.holoView = self
         backgroundColor = .black
         for v in [upperView, lowerView] {
             v.scene = engine.world.scene
@@ -105,6 +106,25 @@ final class HoloView: UIView {
 
     /// Renders the lower (or only) view to an image, for sharing a still.
     func snapshot() -> UIImage { lowerView.snapshot() }
+
+    /// Size of what a share clip shows: both halves on the stage, else the whole view.
+    func clipSize() -> CGSize {
+        let s = window?.screen.scale ?? 3
+        return CGSize(width: bounds.width * s, height: bounds.height * s)
+    }
+
+    /// One frame of the 3D view as the viewer sees it (upper half above the lower one on a half-open iPhone Duo).
+    func clipFrame() -> UIImage {
+        let f = UIGraphicsImageRendererFormat()
+        f.scale = window?.screen.scale ?? 3
+        f.opaque = true
+        return UIGraphicsImageRenderer(size: bounds.size, format: f).image { ctx in
+            (backgroundColor ?? .black).setFill()
+            ctx.fill(bounds)
+            if !upperView.isHidden { upperView.snapshot().draw(in: upperView.frame) }
+            lowerView.snapshot().draw(in: lowerView.frame)
+        }
+    }
 }
 
 @MainActor

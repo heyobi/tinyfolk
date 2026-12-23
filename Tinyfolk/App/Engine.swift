@@ -37,6 +37,14 @@ final class Engine: ObservableObject {
     @Published var shotSheet: Sheet?
     /// Screenshot evidence run: show the first-run guide as a new user would.
     @Published var firstRunEvidence = false
+    /// The 3D view, for share clips.
+    weak var holoView: HoloView?
+    /// True once the effect has clearly worked for this person: a few seconds of head-tracked viewing, or the friend
+    /// has been on screen for a while (camera or not). The Pro offer is only shown after this.
+    @Published private(set) var effectWorked = UserDefaults.standard.bool(forKey: "effectWorked")
+    /// Shown once, gently, after the effect has worked.
+    @Published var proNudge = false
+    private var onScreen: Double = 0
 
     // Debug / simulator controls.
     @Published var simulate: Bool
@@ -303,6 +311,15 @@ final class Engine: ObservableObject {
         if realViewer { watchedSeconds += Double(dt); noFaceFor = 0 } else if tracking == .running && !simulate { noFaceFor += Double(dt) } else { noFaceFor = 0 }
         let lost = noFaceFor > (cantSeeViewer ? 1.5 : 4) && !ShotsTour.active
         if lost != cantSeeViewer { cantSeeViewer = lost }
+        onScreen += Double(dt)
+        if !effectWorked && (watchedSeconds >= 8 || onScreen >= 25) && !ShotsTour.active {
+            effectWorked = true
+            UserDefaults.standard.set(true, forKey: "effectWorked")
+        }
+        if effectWorked && !UserDefaults.standard.bool(forKey: "proNudged") && onScreen >= 40 && !ShotsTour.active {
+            UserDefaults.standard.set(true, forKey: "proNudged")
+            proNudge = true
+        }
         // A rating is asked only after a real success: the hologram has been watched with tracking for a while.
         if !reviewChecked && watchedSeconds >= 45 {
             reviewChecked = true
