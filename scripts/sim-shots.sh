@@ -26,7 +26,7 @@ xcrun simctl status_bar "$DEV" override --time "9:41" --dataNetwork wifi --wifiM
 APP=$(find build/sim/Build/Products -name "Tinyfolk.app" -path "*iphonesimulator*" | head -1)
 xcrun simctl uninstall "$DEV" "$BUNDLE" || true
 xcrun simctl install "$DEV" "$APP"
-ARGS=(-shots); [ "$MODE" = "inner" ] && ARGS+=(-shotsInner)
+ARGS=(-shots); [ "$MODE" = "inner" ] && ARGS+=(-shotsInner); [ -n "${FIRST_RUN:-}" ] && ARGS+=(-shotsFirstRun)
 xcrun simctl launch "$DEV" "$BUNDLE" "${ARGS[@]}"
 DATA=$(xcrun simctl get_app_container "$DEV" "$BUNDLE" data)
 DARG=(); [ -n "$DISPLAY_ID" ] && DARG=(--display="$DISPLAY_ID")

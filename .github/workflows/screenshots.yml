@@ -6,6 +6,10 @@ on:
       only:
         description: 'Run one device only (iphone, ipad, duo-outer, duo-inner); empty for all'
         default: ''
+      first_run:
+        description: 'Evidence run: first launch as a new user (guide, no camera)'
+        type: boolean
+        default: false
 
 jobs:
   shots:
@@ -32,6 +36,8 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO | tail -n 30
       - if: inputs.only == '' || inputs.only == matrix.id
         name: Take the screenshots
+        env:
+          FIRST_RUN: ${{ inputs.first_run && '1' || '' }}
         run: bash scripts/sim-shots.sh "${{ matrix.device }}" "shots/${{ matrix.id }}" "${{ matrix.display }}" "${{ matrix.mode }}"
       - if: always() && (inputs.only == '' || inputs.only == matrix.id)
         uses: actions/upload-artifact@v4

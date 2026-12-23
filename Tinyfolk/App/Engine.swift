@@ -35,6 +35,8 @@ final class Engine: ObservableObject {
     @Published var outerDisplay = false
     /// Sheet the screenshot tour wants open.
     @Published var shotSheet: Sheet?
+    /// Screenshot evidence run: show the first-run guide as a new user would.
+    @Published var firstRunEvidence = false
 
     // Debug / simulator controls.
     @Published var simulate: Bool

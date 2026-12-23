@@ -93,6 +93,7 @@ struct RootView: View {
         }
         .onChange(of: engine.posture) { _, p in showHint(for: p) }
         .onChange(of: engine.shotSheet) { _, s in sheet = s }
+        .onChange(of: engine.firstRunEvidence) { _, on in showGuide = on }
         .task {
             if ShotsTour.active { return }
             // Let the friend appear first, then the short guide (first launch) or the camera card (later launches).
@@ -146,7 +147,7 @@ struct RootView: View {
                     .padding(.horizontal, 30)
                     .transition(.opacity)
             }
-            if !ShotsTour.active && !showGuide {
+            if (!ShotsTour.active || ShotsTour.firstRun) && !showGuide {
                 TrackingHint(guideSeen: guideSeen)
             }
             Spacer()
@@ -175,7 +176,7 @@ struct RootView: View {
                 DebugPanel(close: { showDebug = false })
                     .padding(.horizontal, 12)
                     .transition(.move(edge: .bottom))
-            } else if !ShotsTour.hideControls && !showGuide {
+            } else if (!ShotsTour.hideControls || ShotsTour.firstRun) && !showGuide {
                 controls
                     .opacity(controlsVisible ? 1 : 0)
                     .allowsHitTesting(controlsVisible)

@@ -11,6 +11,8 @@ struct ShotsTour {
     nonisolated static var active: Bool { ProcessInfo.processInfo.arguments.contains("-shots") }
     nonisolated static var inner: Bool { ProcessInfo.processInfo.arguments.contains("-shotsInner") }
     nonisolated static var hideControls: Bool { active }
+    /// Evidence run: first launch as a new user sees it (guide, no camera, no simulated viewer).
+    nonisolated static var firstRun: Bool { ProcessInfo.processInfo.arguments.contains("-shotsFirstRun") }
 
     let engine: Engine
 
@@ -26,6 +28,11 @@ struct ShotsTour {
         engine.musicOn = true
         try? await Task.sleep(for: .seconds(3))
 
+        if Self.firstRun {
+            await evidence()
+            write("ready", "done")
+            return
+        }
         if Self.inner {
             // On the inner display the tall window (fold across) is "portrait".
             orient(.portrait)
@@ -69,6 +76,31 @@ struct ShotsTour {
         await step("7-paywall")
         engine.shotSheet = nil
         write("ready", "done")
+    }
+
+    /// What a new user sees: first launch with the guide, then the half-open stage with no face seen (idle sway),
+    /// two frames 3 s apart to show it keeps moving.
+    private func evidence() async {
+        engine.simulate = false
+        engine.firstRunEvidence = true
+        try? await Task.sleep(for: .seconds(3))
+        await step("e1-guide", settle: false)
+        engine.firstRunEvidence = false
+        if Self.inner {
+            orient(.portrait)
+            engine.hingeOverride = 110
+            engine.presentationOverride = .stage
+            try? await Task.sleep(for: .seconds(4))
+            await step("e2-noface-a@110", settle: false)
+            try? await Task.sleep(for: .seconds(2.7))
+            await step("e3-noface-b@110", settle: false)
+        } else {
+            engine.presentationOverride = .diorama
+            try? await Task.sleep(for: .seconds(3))
+            await step("e2-noface-a", settle: false)
+            try? await Task.sleep(for: .seconds(2.7))
+            await step("e3-noface-b", settle: false)
+        }
     }
 
     private func configure(character: String, stage: String, song: String, a: SIMD3<Float>, b: SIMD3<Float>?) async {
