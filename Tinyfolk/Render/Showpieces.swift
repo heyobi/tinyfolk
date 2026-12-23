@@ -21,7 +21,7 @@ enum Trick: Equatable {
 }
 
 /// Everything a showpiece needs to move its own parts for one frame.
-struct Motion {
+struct PartMotion {
     var t: Float = 0
     /// Seconds since it was tapped (large when never).
     var sinceTap: Float = 1000
@@ -342,14 +342,14 @@ enum Showpieces {
     // MARK: Miso, a cat
 
     /// When Miso washes a paw (0…1): a couple of seconds, every so often, only when left alone.
-    static func grooming(_ m: Motion) -> Float {
+    static func grooming(_ m: PartMotion) -> Float {
         guard m.idle > 6, dozing(m) == 0 else { return 0 }
         let u = m.t.truncatingRemainder(dividingBy: 13)
         return u < 3 ? smooth(min(1, min(u * 3, (3 - u) * 3))) : 0
     }
 
     /// Left alone for a while, Miso takes a short nap, wakes up and watches again. Any touch or newcomer wakes it.
-    static func dozing(_ m: Motion) -> Float {
+    static func dozing(_ m: PartMotion) -> Float {
         let u = m.idle.truncatingRemainder(dividingBy: 75)
         return smooth(min((u - 40) / 2.5, (60 - u) / 1.2))
     }

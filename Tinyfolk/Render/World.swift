@@ -458,7 +458,7 @@ final class World {
                 spark(at: at + SIMD3(rnd(i, 1) * 0.22, rnd(i, 2) * 0.12, rnd(i, 3) * 0.22), velocity: SIMD3(rnd(i, 4) * 0.25, 0.35, rnd(i, 5) * 0.25),
                       color: UIColor(hex: i % 2 == 0 ? 0xCDB8FF : 0x8FF0F0), size: 0.8, grow: -0.5, gravity: 0.1, life: 1.3)
             }
-        case .purr where Showpieces.dozing(Motion(idle: idle)) > 0.95:
+        case .purr where Showpieces.dozing(PartMotion(idle: idle)) > 0.95:
             // Fast asleep: a slow bubble of breath now and then.
             particles(rate: 0.8) { i in
                 spark(at: at, velocity: SIMD3(0.09, 0.16, 0.05), color: UIColor(hex: 0xE8F1FF), size: 0.7, grow: 1.4, gravity: 0, life: 2.2)
@@ -775,7 +775,7 @@ final class World {
         }
 
         let idle = Float(t - touchedAt)
-        var motion = Motion(t: Float(t.truncatingRemainder(dividingBy: 3600)), sinceTap: Float(t - play.tappedAt), idle: idle)
+        var motion = PartMotion(t: Float(t.truncatingRemainder(dividingBy: 3600)), sinceTap: Float(t - play.tappedAt), idle: idle)
         var pose = brain.update(t: t, dt: dt, look: look, beat: danceBeat)
         let appear = brain.appearScale(t: t)
         character.adjust?(&pose, motion)

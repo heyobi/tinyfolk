@@ -15,8 +15,8 @@ struct CharacterSpec: Identifiable {
     /// What a tap does (showpieces only).
     var trick: Trick = .none
     /// Changes the brain's pose before it reaches the rig, and moves the character's own parts after.
-    var adjust: ((inout Pose, Motion) -> Void)? = nil
-    var animate: ((Rig, Motion) -> Void)? = nil
+    var adjust: ((inout Pose, PartMotion) -> Void)? = nil
+    var animate: ((Rig, PartMotion) -> Void)? = nil
     let build: (Rig) -> Void
 
     func makeRig() -> Rig {

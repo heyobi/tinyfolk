@@ -278,7 +278,7 @@ final class ProFeatureTests: XCTestCase {
             XCTAssertNotNil(rig.extras["emit"]?.first, c.id)
             for i in 0..<300 {
                 var pose = Pose()
-                let m = Motion(t: Float(i) * 0.11, sinceTap: Float(i % 40) * 0.1, idle: Float(i) * 0.4)
+                let m = PartMotion(t: Float(i) * 0.11, sinceTap: Float(i % 40) * 0.1, idle: Float(i) * 0.4)
                 c.adjust?(&pose, m)
                 rig.apply(pose)
                 var after = m
@@ -291,9 +291,9 @@ final class ProFeatureTests: XCTestCase {
     }
 
     func testCatNapsAndWakes() {
-        XCTAssertEqual(Showpieces.dozing(Motion(idle: 5)), 0)
-        XCTAssertEqual(Showpieces.dozing(Motion(idle: 50)), 1)
-        XCTAssertEqual(Showpieces.dozing(Motion(idle: 65)), 0)
+        XCTAssertEqual(Showpieces.dozing(PartMotion(idle: 5)), 0)
+        XCTAssertEqual(Showpieces.dozing(PartMotion(idle: 50)), 1)
+        XCTAssertEqual(Showpieces.dozing(PartMotion(idle: 65)), 0)
     }
 
     func testPounceGoesThereAndComesHome() {
