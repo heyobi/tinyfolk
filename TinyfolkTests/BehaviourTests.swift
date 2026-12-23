@@ -265,4 +265,64 @@ final class ProFeatureTests: XCTestCase {
         for _ in 0..<400 { w.update(t: t, dt: 1 / 30, eye: SIMD3(0, 0, 0.3), attention: nil, beat: nil); t += 1 / 30 }
         XCTAssertFalse(w.isPartying, "the party ends by itself")
     }
+
+    /// Every showpiece moves its own parts for any moment, with a trick, asleep or not, and never breaks.
+    func testShowpiecesMoveSafely() {
+        XCTAssertEqual(Showpieces.all.count, 4)
+        XCTAssertEqual(Set(Cast.all.map(\.id)).count, Cast.all.count)
+        for c in Showpieces.all {
+            XCTAssertFalse(c.free)
+            XCTAssertNotEqual(c.trick, .none)
+            let rig = c.makeRig()
+            XCTAssertEqual(rig.eyes.count, 2, c.id)
+            XCTAssertNotNil(rig.extras["emit"]?.first, c.id)
+            for i in 0..<300 {
+                var pose = Pose()
+                let m = Motion(t: Float(i) * 0.11, sinceTap: Float(i % 40) * 0.1, idle: Float(i) * 0.4)
+                c.adjust?(&pose, m)
+                rig.apply(pose)
+                var after = m
+                after.pose = pose
+                c.animate?(rig, after)
+                XCTAssertFalse(pose.armPlus.isNaN || pose.headPitch.isNaN || pose.squash.isNaN, c.id)
+                XCTAssertGreaterThanOrEqual(pose.eyesOpen, 0, c.id)
+            }
+        }
+    }
+
+    func testCatNapsAndWakes() {
+        XCTAssertEqual(Showpieces.dozing(Motion(idle: 5)), 0)
+        XCTAssertEqual(Showpieces.dozing(Motion(idle: 50)), 1)
+        XCTAssertEqual(Showpieces.dozing(Motion(idle: 65)), 0)
+    }
+
+    func testPounceGoesThereAndComesHome() {
+        let home = SIMD3<Float>(0, 0, 0), to = SIMD3<Float>(0.6, 0, 0.3)
+        XCTAssertEqual(World.pouncePath(home: home, to: to, since: -1).position, home)
+        XCTAssertGreaterThan(World.pouncePath(home: home, to: to, since: 0.4).position.y, 0.2)
+        XCTAssertEqual(World.pouncePath(home: home, to: to, since: 0.8).position, to)
+        XCTAssertEqual(World.pouncePath(home: home, to: to, since: 5).position, home)
+        var last = home
+        for i in 0..<120 {
+            let p = World.pouncePath(home: home, to: to, since: Float(i) / 60).position
+            XCTAssertLessThan(simd_distance(p, last), 0.09, "no jumps between frames")
+            last = p
+        }
+    }
+
+    func testTricksRunInTheWorld() {
+        for c in Showpieces.all {
+            let w = World(character: c, stage: Stages.spec("studio"))
+            w.request(SurfaceLayout(presentation: .diorama, upper: nil, lower: DisplayLayout.window(size: SIMD2(0.07, 0.15)), screen: SIMD2(0.07, 0.15)))
+            var tricks = 0
+            w.events = { if case .trick(let k) = $0 { XCTAssertEqual(k, c.trick); tricks += 1 } }
+            var t = 1000.0
+            func run(_ n: Int) { for _ in 0..<n { w.update(t: t, dt: 1 / 30, eye: SIMD3(0, 0, 0.3), attention: nil, beat: nil); t += 1 / 30 } }
+            run(60)
+            w.tapCharacter()
+            w.tapCharacter()
+            run(400)
+            XCTAssertEqual(tricks, 1, "a second tap does not restart a running trick")
+        }
+    }
 }

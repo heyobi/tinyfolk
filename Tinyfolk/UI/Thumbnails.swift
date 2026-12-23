@@ -20,6 +20,7 @@ enum Thumbnails {
         pose.headPitch = -0.05
         if spec.floats { pose.float = 0.05 }
         rig.apply(pose)
+        spec.animate?(rig, Motion(t: 0.6, pose: pose))
         rig.root.eulerAngles = SCNVector3(0, 0.35, 0)
         _ = Wardrobe.attach(Wardrobe.item(accessory), to: rig, character: spec.id)
         scene.rootNode.addChildNode(rig.root)

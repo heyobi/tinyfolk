@@ -34,6 +34,8 @@ enum WorldEvent {
     case fall
     case sparkle
     case party
+    case trick(Trick)
+    case pounce
 }
 
 /// The whole 3-D scene: room, character, light, motes, lanterns and transitions. Two cameras (one per display
@@ -66,6 +68,19 @@ final class World {
     private(set) var character: CharacterSpec
     private(set) var stage: StageSpec
     private var brain: Brain
+    /// Per-friend interaction state: when it was tapped and, for the cat, what it is pouncing on.
+    private struct Play { var tappedAt: Double = -1000; var pounceAt: Double = -1000; var pounceTo = SIMD3<Float>(0, 0, 0) }
+    private var play = Play()
+    private var partnerPlay = Play()
+    private var touchedAt: Double = 0
+    private var home = SIMD3<Float>(0, 0, 0)
+    private var partnerHome = SIMD3<Float>(0.46, 0, 0.02)
+    private var emitCarry: Float = 0
+    private var emitSeed = 0
+    private var sparkGeometry: [String: SCNGeometry] = [:]
+    private var spellAt: Double = -1000
+    private var spellHue: CGFloat = 0.45
+    private var spellWasOn = false
     /// Pro duet: a second friend beside the first.
     private(set) var partnerSpec: CharacterSpec?
     private var partnerRig: Rig?
@@ -86,7 +101,7 @@ final class World {
 
     private struct Mote { var node: SCNNode; var pos: SIMD3<Float>; var vel: SIMD3<Float>; var phase: Float }
     private var motes: [Mote] = []
-    private struct Spark { var node: SCNNode; var pos: SIMD3<Float>; var vel: SIMD3<Float>; var born: Double; var life: Double }
+    private struct Spark { var node: SCNNode; var pos: SIMD3<Float>; var vel: SIMD3<Float>; var born: Double; var life: Double; var gravity: Float = -1.6; var size: Float = 1; var grow: Float = -0.6 }
     private var sparks: [Spark] = []
     private struct Lantern { var node: SCNNode; var pos: SIMD3<Float>; var vel: SIMD3<Float>; var born: Double; var touched: Bool; var seed: Float }
     private var lanterns: [Lantern] = []
@@ -361,9 +376,150 @@ final class World {
     private func placeCast() {
         let duet = partnerRig != nil
         rig.baseScale = duet ? 0.82 : 1
-        rig.root.position = v(duet ? -0.46 : 0, 0, 0)
+        home = SIMD3(duet ? -0.46 : 0, 0, 0)
+        rig.root.simdPosition = home
         partnerRig?.baseScale = 0.82
-        partnerRig?.root.position = v(0.46, 0, 0.02)
+        partnerRig?.root.simdPosition = partnerHome
+        play = Play()
+        partnerPlay = Play()
+        touchedAt = time
+    }
+
+    // MARK: Showpiece tricks
+
+    /// Starts the friend's own trick; false when it has none (it giggles instead).
+    private func startTrick(_ spec: CharacterSpec, _ p: inout Play) -> Bool {
+        touchedAt = time
+        guard spec.trick != .none else { return false }
+        // Let a running trick finish instead of restarting it on every tap.
+        guard time - p.tappedAt > Double(spec.trick.duration) * 0.8 else { return true }
+        p.tappedAt = time
+        if spec.trick == .spell {
+            spellAt = time
+            spellHue = (spellHue + 0.27).truncatingRemainder(dividingBy: 1)
+        }
+        events?(.trick(spec.trick))
+        return true
+    }
+
+    /// The cat goes for whatever was tapped (a point in ground space).
+    private func pounce(at q: SIMD3<Float>) {
+        touchedAt = time
+        let to = SIMD3(max(-0.75, min(0.75, q.x)), 0, max(-0.3, min(0.45, q.z)))
+        if character.trick == .purr, time - play.pounceAt > 1.9 {
+            play.pounceAt = time
+            play.pounceTo = to
+            events?(.pounce)
+        } else if partnerSpec?.trick == .purr, time - partnerPlay.pounceAt > 1.9 {
+            partnerPlay.pounceAt = time
+            partnerPlay.pounceTo = to
+            events?(.pounce)
+        }
+    }
+
+    /// Where a pouncing friend is now: crouch, leap, land on the spot, trot home. Returns the root position and a
+    /// squash for the crouch and landing.
+    static func pouncePath(home: SIMD3<Float>, to: SIMD3<Float>, since u: Float) -> (position: SIMD3<Float>, squash: Float) {
+        guard u >= 0, u < 1.9 else { return (home, 0) }
+        if u < 0.22 { return (home, 0.14 * smooth(u / 0.22)) }
+        if u < 0.57 {
+            let k = (u - 0.22) / 0.35
+            var p = home + (to - home) * smooth(k)
+            p.y += sin(k * .pi) * 0.28
+            return (p, -0.08)
+        }
+        if u < 1.2 { return (to, 0.14 * exp(-(u - 0.57) * 9)) }
+        let k = (u - 1.2) / 0.7
+        var p = to + (home - to) * smooth(k)
+        p.y += abs(sin(k * .pi * 3)) * 0.03
+        return (p, 0)
+    }
+
+    /// Embers, light and star dust from a friend's `emit` point.
+    private func emit(_ spec: CharacterSpec, _ r: Rig, since: Float, idle: Float, dt: Float) {
+        guard let src = r.extras["emit"]?.first else { return }
+        let at = ground.simdConvertPosition(src.simdWorldPosition, from: nil)
+        func particles(rate: Float, _ make: (Int) -> Void) {
+            emitCarry += rate * min(dt, 0.05)
+            while emitCarry >= 1 { emitCarry -= 1; emitSeed &+= 1; make(emitSeed) }
+        }
+        func rnd(_ i: Int, _ k: Int) -> Float { Float(((i &* 73 &+ k &* 37) % 101 + 101) % 101) / 50 - 1 }
+        switch spec.trick {
+        case .flame where since > 0.45 && since < 1.5:
+            let f = simd_normalize(ground.simdConvertVector(src.simdConvertVector(SIMD3(0, -0.12, 1), to: nil), from: nil))
+            particles(rate: 70) { i in
+                let hot = i % 3
+                let c = UIColor(hex: hot == 0 ? 0xFFF1B0 : hot == 1 ? 0xFFB347 : 0xFF6B35)
+                let spread = SIMD3(rnd(i, 1), rnd(i, 2), rnd(i, 3)) * 0.22
+                spark(at: at, velocity: f * (1.25 + 0.3 * rnd(i, 4)) + spread, color: c, size: 1.5, grow: 1.3, gravity: 0.9, life: 0.6)
+            }
+        case .glow where since < 1.2:
+            particles(rate: 26) { i in
+                spark(at: at + SIMD3(rnd(i, 1) * 0.22, rnd(i, 2) * 0.12, rnd(i, 3) * 0.22), velocity: SIMD3(rnd(i, 4) * 0.25, 0.35, rnd(i, 5) * 0.25),
+                      color: UIColor(hex: i % 2 == 0 ? 0xCDB8FF : 0x8FF0F0), size: 0.8, grow: -0.5, gravity: 0.1, life: 1.3)
+            }
+        case .purr where Showpieces.dozing(Motion(idle: idle)) > 0.95:
+            // Fast asleep: a slow bubble of breath now and then.
+            particles(rate: 0.8) { i in
+                spark(at: at, velocity: SIMD3(0.09, 0.16, 0.05), color: UIColor(hex: 0xE8F1FF), size: 0.7, grow: 1.4, gravity: 0, life: 2.2)
+            }
+        case .spell:
+            let casting = since < 1.3
+            let c = UIColor(hue: spellHue, saturation: 0.45, brightness: 1, alpha: 1)
+            particles(rate: casting ? 80 : 5) { i in
+                let a = Float(i) * 0.7
+                let vel = casting ? SIMD3(cos(a) * 0.75, 0.55 + 0.35 * rnd(i, 1), sin(a) * 0.75) : SIMD3(rnd(i, 1) * 0.08, 0.05, rnd(i, 2) * 0.08)
+                spark(at: at, velocity: vel, color: i % 4 == 0 ? .white : c, size: casting ? 0.85 : 0.5, grow: -0.6, gravity: casting ? -0.9 : -0.18, life: casting ? 1.3 : 1.1)
+            }
+        default: break
+        }
+    }
+
+    /// One coloured particle. Geometry is shared per colour.
+    private func spark(at p: SIMD3<Float>, velocity: SIMD3<Float>, color: UIColor, size: Float, grow: Float, gravity: Float, life: Double) {
+        guard sparks.count < 220 else { return }
+        let key = color.description
+        let geo: SCNGeometry
+        if let g = sparkGeometry[key] { geo = g } else {
+            if sparkGeometry.count > 40 { sparkGeometry.removeAll() }
+            geo = sphere(0.022, seg: 8)
+            geo.materials = [Mat.glow(color, intensity: 1.8)]
+            sparkGeometry[key] = geo
+        }
+        let n = SCNNode(geometry: geo)
+        n.castsShadow = false
+        n.simdPosition = p
+        n.simdScale = SIMD3(repeating: size)
+        effects.addChildNode(n)
+        sparks.append(Spark(node: n, pos: p, vel: velocity, born: time, life: life, gravity: gravity, size: size, grow: grow))
+    }
+
+    /// The wizard's spell washes the light and the ring in a new colour, then the stage's own light returns.
+    private func updateSpell(_ t: Double, partying: Bool) {
+        let u = Float(t - spellAt)
+        let length: Float = 9
+        guard u >= 0.25, u < length else {
+            if spellWasOn {
+                spellWasOn = false
+                keyLight.light?.color = stage.key
+                rimLight.light?.color = stage.ring
+                ambient.light?.color = stage.ambient
+                ringMaterial.emission.contents = stage.ring
+                ringMaterial.diffuse.contents = stage.ring
+            }
+            return
+        }
+        spellWasOn = true
+        let k = CGFloat(smooth(min((u - 0.25) / 0.6, (length - u) / 2)))
+        let c = UIColor(hue: (spellHue + CGFloat(u) * 0.02).truncatingRemainder(dividingBy: 1), saturation: 0.7, brightness: 1, alpha: 1)
+        keyLight.light?.color = stage.key.mixed(c, 0.55 * k)
+        rimLight.light?.color = stage.ring.mixed(c, k)
+        ambient.light?.color = stage.ambient.mixed(c, 0.6 * k)
+        if !partying {
+            let ring = stage.ring.mixed(c, k)
+            ringMaterial.emission.contents = ring
+            ringMaterial.diffuse.contents = ring
+        }
     }
 
     // MARK: Layout
@@ -484,6 +640,7 @@ final class World {
     func look(at p: SIMD3<Float>, for seconds: Double = 1.6) { lookOverride = (p, time + seconds) }
 
     func greetNewcomer() {
+        touchedAt = time
         brain.perform(.wave(started: time))
         partnerBrain?.perform(.wave(started: time + 0.3))
         burst(at: SIMD3(0.35, 1.05, 0.1), count: 12, color: stage.ring)
@@ -491,6 +648,7 @@ final class World {
     }
 
     func tapCharacter() {
+        if startTrick(character, &play) { return }
         brain.perform(.giggle(started: time))
         events?(.giggle)
     }
@@ -509,6 +667,10 @@ final class World {
     }
 
     func tapPartner() {
+        if let ps = partnerSpec, startTrick(ps, &partnerPlay) {
+            glanceUntil = time + 1.8
+            return
+        }
         partnerBrain?.perform(.giggle(started: time))
         brain.perform(.giggle(started: time + 0.25))
         glanceUntil = time + 1.8
@@ -520,6 +682,7 @@ final class World {
         let local = ground.simdConvertPosition(p, from: nil)
         burst(at: SIMD3(local.x, 0.05, local.z), count: 10, color: stage.ring)
         look(at: p)
+        pounce(at: local)
         events?(.sparkle)
     }
 
@@ -544,6 +707,7 @@ final class World {
             let d = simd_distance(SIMD2(lanterns[i].pos.x, lanterns[i].pos.z), SIMD2(local.x, local.z))
             if d < 0.8 { lanterns[i].vel.y -= 0.9 * (1 - d / 0.8); lanterns[i].touched = false }
         }
+        pounce(at: local)
         if presentation == .well && lanterns.count < 7 && !brain.isBusy {
             brain.perform(.offer(started: time))
             nextLantern = time + 0.7
@@ -560,6 +724,7 @@ final class World {
         time = t
         if !started {
             started = true
+            touchedAt = t
             brain.perform(.appear(started: t + 0.35))
             nextLantern = t + 3
             after(0.35) { [weak self] in
@@ -609,20 +774,37 @@ final class World {
             burst(at: SIMD3(Float(sin(t * 3.1)) * 0.8, 1.3, Float(cos(t * 2.3)) * 0.3), count: 9, color: UIColor(hex: c))
         }
 
+        let idle = Float(t - touchedAt)
+        var motion = Motion(t: Float(t.truncatingRemainder(dividingBy: 3600)), sinceTap: Float(t - play.tappedAt), idle: idle)
         var pose = brain.update(t: t, dt: dt, look: look, beat: danceBeat)
         let appear = brain.appearScale(t: t)
+        character.adjust?(&pose, motion)
+        let leap = Self.pouncePath(home: home, to: play.pounceTo, since: Float(t - play.pounceAt))
+        rig.root.simdPosition = leap.position
+        pose.squash += leap.squash
         applyTransitionPose(&pose, t: t)
         if character.floats { pose.float += 0.08 + sin(Float(t) * 1.7) * 0.025 }
         rig.apply(pose, appear: appear)
         if let tr = transition { rig.mover.position.y += transitionOffset(tr, t: t) }
+        motion.pose = pose
+        character.animate?(rig, motion)
+        emit(character, rig, since: motion.sinceTap, idle: idle, dt: dt)
         if let pr = partnerRig, var pb = partnerBrain, let ps = partnerSpec {
             var pl: (yaw: Float, pitch: Float)? = lookPoint.map { lookAngles(from: pr, to: $0) }
             if t < glanceUntil { pl = lookAngles(from: pr, to: rig.root.simdPosition + SIMD3(0, rig.headHeight * rig.baseScale, 0), local: true) }
             var pp = pb.update(t: t, dt: dt, look: pl, beat: danceBeat.map { $0 + 0.5 })
+            motion.sinceTap = Float(t - partnerPlay.tappedAt)
+            ps.adjust?(&pp, motion)
+            let hop = Self.pouncePath(home: partnerHome, to: partnerPlay.pounceTo, since: Float(t - partnerPlay.pounceAt))
+            pr.root.simdPosition = hop.position
+            pp.squash += hop.squash
             applyTransitionPose(&pp, t: t)
             if ps.floats { pp.float += 0.08 + sin(Float(t) * 1.9) * 0.025 }
             pr.apply(pp, appear: pb.appearScale(t: t))
             if let tr = transition { pr.mover.position.y += transitionOffset(tr, t: t) }
+            motion.pose = pp
+            ps.animate?(pr, motion)
+            emit(ps, pr, since: motion.sinceTap, idle: idle, dt: dt)
             partnerBrain = pb
         }
 
@@ -642,6 +824,7 @@ final class World {
             ringMaterial.diffuse.contents = stage.ring
         }
 
+        updateSpell(t, partying: partying)
         updateMotes(t: t, dt: dt)
         updateSparks(t: t, dt: dt)
         updateLanterns(t: t, dt: dt)
@@ -694,13 +877,13 @@ final class World {
             return dead
         }
         for i in sparks.indices {
-            sparks[i].vel.y -= 1.6 * dt
+            sparks[i].vel.y += sparks[i].gravity * dt
             sparks[i].vel *= (1 - 1.5 * dt)
             sparks[i].pos += sparks[i].vel * dt
             let u = Float((t - sparks[i].born) / sparks[i].life)
             sparks[i].node.simdPosition = sparks[i].pos
             sparks[i].node.opacity = CGFloat(1 - u * u)
-            let s = 1 - u * 0.6
+            let s = sparks[i].size * (1 + u * sparks[i].grow)
             sparks[i].node.simdScale = SIMD3(repeating: s)
         }
     }

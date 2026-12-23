@@ -15,6 +15,9 @@ final class Rig {
     var eyes: [SCNNode] = []
     var headHeight: Float = 0.72   // where the eyes are, for look-at maths
     var baseScale: Float = 1
+    /// Named moving parts and pulsing materials of the showpieces.
+    var extras: [String: [SCNNode]] = [:]
+    var glows: [SCNMaterial] = []
 
     init() {
         root.addChildNode(mover)

@@ -12,6 +12,11 @@ struct CharacterSpec: Identifiable {
     let tint: UIColor
     /// True for characters that hover instead of standing.
     var floats = false
+    /// What a tap does (showpieces only).
+    var trick: Trick = .none
+    /// Changes the brain's pose before it reaches the rig, and moves the character's own parts after.
+    var adjust: ((inout Pose, Motion) -> Void)? = nil
+    var animate: ((Rig, Motion) -> Void)? = nil
     let build: (Rig) -> Void
 
     func makeRig() -> Rig {
@@ -22,7 +27,7 @@ struct CharacterSpec: Identifiable {
 }
 
 enum Cast {
-    static let all: [CharacterSpec] = [pim, juni, mossy, odette, cosmo, tuck, kumo, lumen]
+    static let all: [CharacterSpec] = [pim, juni, mossy, odette] + Showpieces.all + [cosmo, tuck, kumo, lumen]
     static func spec(_ id: String) -> CharacterSpec { all.first { $0.id == id } ?? pim }
 
     // MARK: Shared limbs

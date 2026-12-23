@@ -29,6 +29,11 @@ struct ShotsTour {
         engine.musicOn = true
         try? await Task.sleep(for: .seconds(3))
 
+        if ProcessInfo.processInfo.arguments.contains("-shotsCast") {
+            await castCloseups()
+            write("ready", "done")
+            return
+        }
         if Self.firstRun {
             await evidence()
             write("ready", "done")
@@ -129,6 +134,52 @@ struct ShotsTour {
             }
             write("clip.json", json)
         }
+    }
+
+    /// Close looks at the showpieces, captured in the app itself so a trick is caught at its best moment.
+    private func castCloseups() async {
+        engine.simulate = true
+        engine.demoOrbit = false
+        engine.musicOn = false
+        engine.accessoryID = ""
+        engine.partnerID = ""
+        if Self.inner {
+            orient(.portrait)
+            engine.hingeOverride = 110
+            engine.presentationOverride = .stage
+        } else {
+            engine.presentationOverride = .diorama
+        }
+        try? await Task.sleep(for: .seconds(2))
+        let stages = ["ember": "rooftop", "opal": "tide", "miso": "library", "orlo": "garden"]
+        for c in Showpieces.all {
+            engine.stageID = stages[c.id] ?? "studio"
+            engine.characterID = c.id
+            try? await Task.sleep(for: .seconds(3.5))
+            capture("c-\(c.id)-1-idle")
+            engine.simA.x += 0.12
+            try? await Task.sleep(for: .seconds(1.5))
+            capture("c-\(c.id)-2-side")
+            engine.simA.x -= 0.12
+            engine.world.tapCharacter()
+            try? await Task.sleep(for: .seconds(0.95))
+            capture("c-\(c.id)-3-trick")
+            try? await Task.sleep(for: .seconds(2.5))
+        }
+        engine.characterID = "miso"
+        engine.partnerID = "ember"
+        try? await Task.sleep(for: .seconds(3))
+        capture("c-duet")
+        engine.partnerID = ""
+        engine.shotSheet = .paywall
+        await step("c-paywall")
+        engine.shotSheet = .picker(.cast)
+        await step("c-picker")
+    }
+
+    private func capture(_ name: String) {
+        guard let img = engine.holoView?.clipFrame(pixelHeight: 1800) else { return }
+        try? img.pngData()?.write(to: dir.appendingPathComponent(name + ".png"))
     }
 
     private func configure(character: String, stage: String, song: String, a: SIMD3<Float>, b: SIMD3<Float>?) async {

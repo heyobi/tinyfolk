@@ -25,11 +25,17 @@ enum Wardrobe {
         case "tuck": return (0.43, 0.25)
         case "kumo": return (0.45, 0.25)
         case "lumen": return (0.59, 0.27)
+        case "ember": return (0.41, 0.22)
+        case "opal": return (0.41, 0.25)
+        case "miso": return (0.42, 0.24)
+        case "orlo": return (0.37, 0.2)
         default: return (0.44, 0.25)
         }
     }
 
     static func attach(_ a: Accessory?, to rig: Rig, character: String) -> SCNNode? {
+        // Someone who already wears a hat takes it off for another one.
+        rig.extras["ownHat"]?.forEach { $0.isHidden = a != nil }
         guard let a else { return nil }
         let (y, r) = anchor(for: character)
         let node = SCNNode()

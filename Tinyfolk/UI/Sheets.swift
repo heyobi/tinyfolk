@@ -369,9 +369,9 @@ struct PaywallSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 22) {
-                    HStack(spacing: -18) {
-                        ForEach(Cast.all.filter { !$0.free }) { c in
-                            Image(uiImage: Thumbnails.character(c)).resizable().scaledToFit().frame(width: 92, height: 92)
+                    HStack(spacing: -14) {
+                        ForEach(Showpieces.all) { c in
+                            Image(uiImage: Thumbnails.character(c)).resizable().scaledToFit().frame(width: 104, height: 104)
                         }
                     }
                     .padding(.top, 8)
@@ -381,6 +381,7 @@ struct PaywallSheet: View {
                             .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     }
                     VStack(alignment: .leading, spacing: 14) {
+                        feature("wand.and.stars", "Four showpiece friends", "Ember the dragon breathes embers, Opal the jellyfish glows, Miso the cat pounces and naps, Orlo the wizard casts spells.")
                         feature("person.2.fill", "Duets", "Two friends on stage at once, dancing together and glancing at each other.")
                         feature("crown.fill", "The wardrobe", "Crowns, flower crowns, headphones, berets and a halo for every friend.")
                         feature("face.smiling", "Four more friends", "Cosmo, Tuck, Kumo and Lumen, each with their own dance.")

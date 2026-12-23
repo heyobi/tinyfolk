@@ -65,6 +65,15 @@ final class Haptics {
         if !play([tick(0.5, 0.2), tick(0.3, 0.2, at: 0.12), tick(0.15, 0.2, at: 0.24)]) { softGen.impactOccurred() }
     }
 
+    /// A steady rumble: a purr when soft and round, a flame when stronger.
+    func rumble(_ seconds: Double, sharpness: Float, intensity: Float) {
+        guard enabled else { return }
+        let e = CHHapticEvent(eventType: .hapticContinuous, parameters: [
+            CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
+            CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness)], relativeTime: 0, duration: seconds)
+        if !play([e]) { softGen.impactOccurred(intensity: CGFloat(intensity)) }
+    }
+
     func soft(_ i: CGFloat = 0.6) {
         guard enabled else { return }
         softGen.impactOccurred(intensity: i)

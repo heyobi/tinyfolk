@@ -446,6 +446,37 @@ final class Engine: ObservableObject {
             }
             if !musicOn { musicOn = true }
             ReviewGate.delight()
+        case .pounce:
+            Haptics.shared.soft(0.4)
+            after(0.55) {
+                Haptics.shared.soft(0.8)
+                Synth.shared.sfx(.kick, midi: 50, vel: 0.22, dur: 0.1)
+            }
+        case .trick(let k):
+            ReviewGate.delight()
+            switch k {
+            case .flame:
+                Synth.shared.sfx(.chirp, midi: 60, vel: 0.4, dur: 0.18)
+                after(0.45) {
+                    Haptics.shared.rumble(0.9, sharpness: 0.35, intensity: 0.6)
+                    for i in 0..<9 { self.after(0.1 * Double(i)) { Synth.shared.sfx(.brush, midi: 60, vel: 0.75 - 0.05 * Float(i), pan: Float(i % 3 - 1) * 0.2, dur: 0.12) } }
+                }
+            case .glow:
+                Haptics.shared.soft(0.6)
+                for (i, n) in [96.0, 91, 88, 84, 79, 76, 72].enumerated() {
+                    after(0.2 * Double(i)) { Synth.shared.sfx(.musicBox, midi: n, vel: 0.32, pan: Float(i) * 0.12 - 0.35, dur: 0.8) }
+                }
+            case .purr:
+                Haptics.shared.rumble(2.1, sharpness: 0.05, intensity: 0.4)
+                Synth.shared.sfx(.chirp, midi: 74, vel: 0.35, dur: 0.16)
+                after(0.12) { Synth.shared.sfx(.chirp, midi: 71, vel: 0.3, dur: 0.22) }
+            case .spell:
+                Haptics.shared.wave()
+                for (i, n) in [67.0, 71, 74, 79, 83, 86, 91].enumerated() {
+                    after(0.07 * Double(i)) { Synth.shared.sfx(.celesta, midi: n, vel: 0.34, pan: 0.4 - Float(i) * 0.12, dur: 0.5) }
+                }
+            case .none: break
+            }
         case .sparkle:
             Synth.shared.sfx(.celesta, midi: 91, vel: 0.25, pan: 0.2, dur: 0.3)
         }

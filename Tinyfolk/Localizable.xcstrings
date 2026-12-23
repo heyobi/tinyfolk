@@ -85,6 +85,34 @@
         }
       }
     },
+    "A dragon, a wizard and more friends are waiting in Tinyfolk Pro.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tinyfolk Pro'da bir ejderha, bir büyücü ve daha çok arkadaş seni bekliyor."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un dragón, un mago y más amigos te esperan en Tinyfolk Pro."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um dragão, um mago e mais amigos esperam por você no Tinyfolk Pro."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Drache, ein Zauberer und weitere Freunde warten in Tinyfolk Pro."
+          }
+        }
+      }
+    },
     "A second person walking up gets a wave.": {
       "localizations": {
         "tr": {
@@ -617,6 +645,34 @@
         }
       }
     },
+    "Ember the dragon breathes embers, Opal the jellyfish glows, Miso the cat pounces and naps, Orlo the wizard casts spells.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejderha Ember kor üfler, denizanası Opal ışıldar, kedi Miso atılır ve kestirir, büyücü Orlo büyü yapar."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dragón Ember sopla brasas, la medusa Opal brilla, el gato Miso salta y duerme siestas, el mago Orlo lanza hechizos."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O dragão Ember sopra brasas, a água-viva Opal brilha, o gato Miso salta e cochila, o mago Orlo lança feitiços."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drache Ember speit Funken, Qualle Opal leuchtet, Katze Miso springt und döst, Zauberer Orlo wirkt Zauber."
+          }
+        }
+      }
+    },
     "Enjoying your tiny friend?": {
       "localizations": {
         "tr": {
@@ -893,6 +949,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vier weitere Stücke"
+          }
+        }
+      }
+    },
+    "Four showpiece friends": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dört gösteri arkadaşı"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuatro amigos estelares"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quatro amigos especiais"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vier Star-Freunde"
           }
         }
       }

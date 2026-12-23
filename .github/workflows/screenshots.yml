@@ -10,6 +10,10 @@ on:
         description: 'Evidence run: first launch as a new user (guide, no camera)'
         type: boolean
         default: false
+      cast_run:
+        description: 'Close-ups of the showpiece friends'
+        type: boolean
+        default: false
 
 jobs:
   shots:
@@ -38,6 +42,7 @@ jobs:
         name: Take the screenshots
         env:
           FIRST_RUN: ${{ inputs.first_run && '1' || '' }}
+          CAST_RUN: ${{ inputs.cast_run && '1' || '' }}
         run: bash scripts/sim-shots.sh "${{ matrix.device }}" "shots/${{ matrix.id }}" "${{ matrix.display }}" "${{ matrix.mode }}"
       - if: always() && (inputs.only == '' || inputs.only == matrix.id)
         uses: actions/upload-artifact@v4

@@ -359,7 +359,7 @@ struct ProNudge: View {
             Image(systemName: "sparkles").font(.title3).foregroundStyle(Color.accentColor)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Enjoying your tiny friend?").font(.subheadline.bold())
-                Text("Four more friends and three stages are waiting in Tinyfolk Pro.").font(.caption).foregroundStyle(.secondary)
+                Text("A dragon, a wizard and more friends are waiting in Tinyfolk Pro.").font(.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: 4)
             Button("Look", action: open).buttonStyle(.borderedProminent).controlSize(.small)

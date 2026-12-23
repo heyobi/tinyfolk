@@ -26,7 +26,7 @@ xcrun simctl status_bar "$DEV" override --time "9:41" --dataNetwork wifi --wifiM
 APP=$(find build/sim/Build/Products -name "Tinyfolk.app" -path "*iphonesimulator*" | head -1)
 xcrun simctl uninstall "$DEV" "$BUNDLE" || true
 xcrun simctl install "$DEV" "$APP"
-ARGS=(-shots); [ "$MODE" = "inner" ] && ARGS+=(-shotsInner); [ -n "${FIRST_RUN:-}" ] && ARGS+=(-shotsFirstRun)
+ARGS=(-shots); [ "$MODE" = "inner" ] && ARGS+=(-shotsInner); [ -n "${FIRST_RUN:-}" ] && ARGS+=(-shotsFirstRun); [ -n "${CAST_RUN:-}" ] && ARGS+=(-shotsCast) || true
 xcrun simctl launch "$DEV" "$BUNDLE" "${ARGS[@]}"
 DATA=$(xcrun simctl get_app_container "$DEV" "$BUNDLE" data)
 DARG=(); [ -n "$DISPLAY_ID" ] && DARG=(--display="$DISPLAY_ID")
@@ -51,6 +51,7 @@ for i in $(seq 1 900); do
   sleep 1
 done
 cp "$DATA/Documents/shots/"*.json "$DATA/Documents/shots/"*.mp4 "$OUT"/ 2>/dev/null || true
+cp "$DATA/Documents/shots/"*.png "$OUT"/ 2>/dev/null || true
 for f in "$OUT"/*.json; do [ -f "$f" ] && echo "$(basename "$f"): $(cat "$f")"; done
 sips -g pixelWidth -g pixelHeight "$OUT"/*.png | grep pixel | paste - - || true
 xcrun simctl shutdown "$DEV" || true
