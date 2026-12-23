@@ -122,7 +122,7 @@ enum Tex {
         draw(CGSize(width: 1024, height: 1024)) { c, s in
             vertical(c, s, UIColor(hex: 0xFCE9CF), UIColor(hex: 0xF6D7B0))
             UIColor(hex: 0xFFB36B, alpha: 0.9).setFill()
-            c.fillEllipse(in: CGRect(x: 640, y: 210, width: 170, height: 170))
+            c.fillEllipse(in: CGRect(x: 530, y: 400, width: 130, height: 130))
             // Paper layers, each with a soft shadow line for the cut-paper look.
             let layers: [(CGFloat, CGFloat, CGFloat, CGFloat, UInt32)] = [
                 (560, 60, 1.3, 0.4, 0xB9D59B), (650, 55, 1.7, 2.1, 0x8FBF78), (760, 45, 1.1, 4.0, 0x6FA862), (880, 35, 2.3, 1.0, 0x4F8E52)]
@@ -145,9 +145,9 @@ enum Tex {
                 c.fillEllipse(in: CGRect(x: x, y: y, width: rad, height: rad))
             }
             UIColor(hex: 0xFFF3D6).setFill()
-            c.fillEllipse(in: CGRect(x: 180, y: 150, width: 120, height: 120))
+            c.fillEllipse(in: CGRect(x: 350, y: 250, width: 100, height: 100))
             UIColor(hex: 0x070A22, alpha: 0.9).setFill()
-            c.fillEllipse(in: CGRect(x: 214, y: 132, width: 120, height: 120))
+            c.fillEllipse(in: CGRect(x: 379, y: 235, width: 100, height: 100))
             // Distant rooftops with a few lit windows.
             var x: CGFloat = 0
             while x < s.width {

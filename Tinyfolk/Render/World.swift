@@ -180,7 +180,7 @@ final class World {
         scene.rootNode.addChildNode(room)
 
         // Window box: five inner faces, sized when the layout is known.
-        for name in ["back", "bottom", "top", "left", "right"] {
+        for name in ["back", "bottom", "top", "left", "right", "apron"] {
             let n = SCNNode(geometry: SCNPlane(width: 0.1, height: 0.1))
             n.castsShadow = false
             boxFaces[name] = n
@@ -446,12 +446,12 @@ final class World {
         func rnd(_ i: Int, _ k: Int) -> Float { Float(((i &* 73 &+ k &* 37) % 101 + 101) % 101) / 50 - 1 }
         switch spec.trick {
         case .flame where since > 0.45 && since < 1.5:
-            let f = simd_normalize(ground.simdConvertVector(src.simdConvertVector(SIMD3(0, -0.12, 1), to: nil), from: nil))
+            let f = simd_normalize(ground.simdConvertVector(src.simdConvertVector(SIMD3(0.55, -0.35, 0.8), to: nil), from: nil))
             particles(rate: 70) { i in
                 let hot = i % 3
                 let c = UIColor(hex: hot == 0 ? 0xFFF1B0 : hot == 1 ? 0xFFB347 : 0xFF6B35)
-                let spread = SIMD3(rnd(i, 1), rnd(i, 2), rnd(i, 3)) * 0.22
-                spark(at: at, velocity: f * (1.25 + 0.3 * rnd(i, 4)) + spread, color: c, size: 1.5, grow: 1.3, gravity: 0.9, life: 0.6)
+                let spread = SIMD3(rnd(i, 1), rnd(i, 2), rnd(i, 3)) * 0.3
+                spark(at: at, velocity: f * (1.25 + 0.3 * rnd(i, 4)) + spread, color: c, size: 1.0, grow: 1.6, gravity: 0.9, life: 0.65)
             }
         case .glow where since < 1.2:
             particles(rate: 26) { i in
@@ -465,7 +465,7 @@ final class World {
             }
         case .spell:
             let casting = since < 1.3
-            let c = UIColor(hue: spellHue, saturation: 0.45, brightness: 1, alpha: 1)
+            let c = UIColor(hue: spellHue, saturation: 0.8, brightness: 1, alpha: 1)
             particles(rate: casting ? 80 : 5) { i in
                 let a = Float(i) * 0.7
                 let vel = casting ? SIMD3(cos(a) * 0.75, 0.55 + 0.35 * rnd(i, 1), sin(a) * 0.75) : SIMD3(rnd(i, 1) * 0.08, 0.05, rnd(i, 2) * 0.08)
@@ -512,9 +512,9 @@ final class World {
         spellWasOn = true
         let k = CGFloat(smooth(min((u - 0.25) / 0.6, (length - u) / 2)))
         let c = UIColor(hue: (spellHue + CGFloat(u) * 0.02).truncatingRemainder(dividingBy: 1), saturation: 0.7, brightness: 1, alpha: 1)
-        keyLight.light?.color = stage.key.mixed(c, 0.55 * k)
+        keyLight.light?.color = stage.key.mixed(c, 0.38 * k)
         rimLight.light?.color = stage.ring.mixed(c, k)
-        ambient.light?.color = stage.ambient.mixed(c, 0.6 * k)
+        ambient.light?.color = stage.ambient.mixed(c, 0.4 * k)
         if !partying {
             let ring = stage.ring.mixed(c, k)
             ringMaterial.emission.contents = ring
@@ -576,7 +576,9 @@ final class World {
             let m = min(w, h)
             let depth = min(max(m * 0.75, 0.05), 0.15)
             let ch = l.presentation == .well ? min(max(m * 0.5, 0.032), 0.1) : min(max(m * 0.62, 0.036), 0.11)
-            buildBox(w: w, h: h, d: depth, well: l.presentation == .well)
+            // The diorama's floor stands above the control bar (about 2 cm on a phone); a plinth fills the front below it.
+            let lift: Float = l.presentation == .well ? 0 : min(0.022, h * 0.15)
+            buildBox(w: w, h: h, d: depth, lift: lift, well: l.presentation == .well)
             if l.presentation == .well {
                 // Ground at the bottom of the well; up points out of the glass, the backdrop toward the top edge.
                 ground.simdTransform = simd_float4x4(simd_quatf(angle: .pi / 2, axis: SIMD3(1, 0, 0)))
@@ -584,8 +586,7 @@ final class World {
                 ceiling = depth / ch - 0.08
             } else {
                 ground.simdTransform = matrix_identity_float4x4
-                // Stand above the control bar (about 2 cm on a phone), not behind it.
-                ground.simdPosition = SIMD3(0, -h / 2 + min(0.022, h * 0.15), -depth * 0.5)
+                ground.simdPosition = SIMD3(0, -h / 2 + lift, -depth * 0.5)
                 ceiling = 3
             }
             ground.simdScale = SIMD3(repeating: ch)
@@ -594,7 +595,7 @@ final class World {
         placeLights()
     }
 
-    private func buildBox(w: Float, h: Float, d: Float, well: Bool) {
+    private func buildBox(w: Float, h: Float, d: Float, lift: Float, well: Bool) {
         func face(_ name: String, _ width: Float, _ height: Float, _ pos: SIMD3<Float>, _ euler: SIMD3<Float>, floor: Bool) {
             guard let n = boxFaces[name], let p = n.geometry as? SCNPlane else { return }
             p.width = CGFloat(width)
@@ -610,17 +611,26 @@ final class World {
                 m.diffuse.contents = wallMat.diffuse.contents
                 // Side walls get a darker, softer copy of the backdrop so the depth reads.
                 m.multiply.contents = UIColor(white: name == "back" ? 1 : 0.62, alpha: 1)
+                // The backdrop is a square picture: crop it to the face instead of stretching it (a round sun stays round).
+                let a = width / height
+                m.diffuse.contentsTransform = a < 1
+                    ? SCNMatrix4Mult(SCNMatrix4MakeScale(a, 1, 1), SCNMatrix4MakeTranslation((1 - a) / 2, 0, 0))
+                    : SCNMatrix4Mult(SCNMatrix4MakeScale(1, 1 / a, 1), SCNMatrix4MakeTranslation(0, 1 - 1 / a, 0))
             }
+            if name == "apron" { m.multiply.contents = UIColor(white: 0.32, alpha: 1) }
             p.materials = [m]
             n.simdPosition = pos
             n.simdEulerAngles = euler
         }
         // Planes face +z by default; each face is turned to look into the box.
-        face("back", w, h, SIMD3(0, 0, -d), SIMD3(0, 0, 0), floor: well)
-        face("bottom", w, d, SIMD3(0, -h / 2, -d / 2), SIMD3(-.pi / 2, 0, 0), floor: !well)
+        let fh = h - lift, mid = lift / 2       // standing part of the box above the plinth
+        face("back", w, fh, SIMD3(0, mid, -d), SIMD3(0, 0, 0), floor: well)
+        face("bottom", w, d, SIMD3(0, -h / 2 + lift, -d / 2), SIMD3(-.pi / 2, 0, 0), floor: !well)
         face("top", w, d, SIMD3(0, h / 2, -d / 2), SIMD3(.pi / 2, 0, 0), floor: false)
-        face("left", d, h, SIMD3(-w / 2, 0, -d / 2), SIMD3(0, .pi / 2, 0), floor: false)
-        face("right", d, h, SIMD3(w / 2, 0, -d / 2), SIMD3(0, -.pi / 2, 0), floor: false)
+        face("left", d, fh, SIMD3(-w / 2, mid, -d / 2), SIMD3(0, .pi / 2, 0), floor: false)
+        face("right", d, fh, SIMD3(w / 2, mid, -d / 2), SIMD3(0, -.pi / 2, 0), floor: false)
+        boxFaces["apron"]?.isHidden = lift <= 0
+        if lift > 0 { face("apron", w, lift, SIMD3(0, -h / 2 + lift / 2, -0.0004), SIMD3(0, 0, 0), floor: true) }
     }
 
     private func placeLights() {

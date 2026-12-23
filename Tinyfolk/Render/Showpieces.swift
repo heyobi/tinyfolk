@@ -115,9 +115,9 @@ enum Showpieces {
             r.extras["jaw"]?.first?.eulerAngles = v(0.5 * e, 0, 0)
         }
     ) { r in
-        let jade = Mat.clay(UIColor(hex: 0x37A67E), rough: 0.45)
-        let deep = Mat.clay(UIColor(hex: 0x1F6F5C), rough: 0.5)
-        let belly = Mat.clay(UIColor(hex: 0xF6E3B4), rough: 0.6)
+        let jade = Mat.clay(UIColor(hex: 0x5CCB9A), rough: 0.5)
+        let deep = Mat.clay(UIColor(hex: 0x2E8F74), rough: 0.5)
+        let belly = Mat.clay(UIColor(hex: 0xFFE9B8), rough: 0.6)
         let horn = Mat.clay(UIColor(hex: 0xE9B44C), rough: 0.3)
         let dark = Mat.clay(UIColor(hex: 0x143A33), rough: 0.4)
         // Body with overlapping belly plates.
@@ -133,7 +133,14 @@ enum Showpieces {
         let jaw = SCNNode()
         jaw.position = v(0, 0.1, 0.1)
         r.head.addChildNode(jaw)
-        part(sphere(0.105), belly, jaw, at: v(0, -0.012, 0.075), scale: v(1.08, 0.42, 1.05))
+        part(sphere(0.105), jade, jaw, at: v(0, -0.002, 0.07), scale: v(1.08, 0.42, 1.0))
+        part(sphere(0.09), belly, jaw, at: v(0, -0.02, 0.07), scale: v(1.05, 0.4, 1.0))
+        // A small smile, following the curve of the snout.
+        for k in -3...3 {
+            let x = Float(k) * 0.017, y = 0.112 + Float(k * k) * 0.0022
+            let q = 1 - pow(x / 0.14, 2) - pow((y - 0.135) / 0.09, 2)
+            part(sphere(0.0075, seg: 10), dark, r.head, at: v(x, y, 0.17 + 0.131 * sqrt(max(0, q))), scale: v(1.5, 0.8, 0.6), shadow: false)
+        }
         r.extras["jaw"] = [jaw]
         for sx: Float in [-1, 1] {
             part(sphere(0.02, seg: 12), jade, r.head, at: v(sx * 0.045, 0.185, 0.28))
@@ -165,7 +172,7 @@ enum Showpieces {
             part(cone(0.002, 0.032, 0.075), horn, r.body, at: v(0, 0.42 - Float(k) * 0.085, -0.165 - Float(k % 2) * 0.018),
                  scale: v(0.55, 1, 1), rot: v(-1.2 - Float(k) * 0.18, 0, 0))
         }
-        showEyes(r, y: 0.235, z: 0.165, spread: 0.105, size: 0.056, iris: UIColor(hex: 0xF2A541), slit: true)
+        showEyes(r, y: 0.235, z: 0.165, spread: 0.105, size: 0.056, iris: UIColor(hex: 0xFFC24D), slit: true)
         // Wings: a scalloped membrane with finger bones.
         let skin = Mat.clay(UIColor(hex: 0xF2A65A), rough: 0.7)
         skin.isDoubleSided = true
@@ -278,10 +285,6 @@ enum Showpieces {
         r.extras["bell"] = [bell]
         // Glowing heart, then the translucent dome over it.
         part(sphere(0.14), levels[0], bell, at: v(0, 0.1, -0.02), scale: v(1, 0.9, 1), shadow: false)
-        for k in 0..<4 {
-            let a = Float(k) / 4 * 2 * .pi + .pi / 4
-            part(torus(0.045, 0.011), Mat.glow(UIColor(hex: 0xFFB3E6), intensity: 1.1), bell, at: v(cos(a) * 0.075, 0.215, sin(a) * 0.075 - 0.02), shadow: false)
-        }
         let skin = SCNMaterial()
         skin.lightingModel = .physicallyBased
         skin.diffuse.contents = UIColor(hex: 0xC9B4FF, alpha: 0.42)
@@ -355,7 +358,7 @@ enum Showpieces {
     }
 
     static let miso = CharacterSpec(
-        id: "miso", name: "Miso", free: false, style: .sway, voice: 1.4, tint: UIColor(hex: 0xF2B880), trick: .purr,
+        id: "miso", name: "Miso", free: false, style: .sway, voice: 1.4, tint: UIColor(hex: 0xF3C9A0), trick: .purr,
         adjust: { p, m in
             let pet = m.envelope(Trick.purr.duration)
             if pet > 0 {
@@ -414,20 +417,17 @@ enum Showpieces {
     ) { r in
         let cream = Mat.clay(UIColor(hex: 0xF7E7D0), rough: 0.9)
         let ginger = Mat.clay(UIColor(hex: 0xE59A56), rough: 0.88)
-        let stripe = Mat.clay(UIColor(hex: 0xB9683A), rough: 0.9)
         let pink = Mat.clay(UIColor(hex: 0xF29A9A), rough: 0.7)
-        let dark = Mat.clay(UIColor(hex: 0x4A2E22), rough: 0.5)
-        part(sphere(0.175), ginger, r.body, at: v(0, 0.29, 0), scale: v(1, 1.18, 0.95))
-        part(sphere(0.13), cream, r.body, at: v(0, 0.29, 0.07), scale: v(0.95, 1.2, 0.82))
-        // Back stripes hug the body.
-        for k in 0..<3 {
-            let t = torus(0.158, 0.014)
-            part(t, stripe, r.body, at: v(0, 0.24 + Float(k) * 0.065, -0.022), scale: v(1.02 - Float(k) * 0.03, 1, 0.98), rot: v(-0.12, 0, 0))
-        }
-        // The belly covers the stripes in front.
-        part(sphere(0.125), cream, r.body, at: v(0, 0.29, 0.082), scale: v(1.02, 1.25, 0.86))
+        let dark = Mat.clay(UIColor(hex: 0x54433F), rough: 0.88)
+        // Calico: a cream coat with ginger and dark patches laid just proud of it.
+        part(sphere(0.175), cream, r.body, at: v(0, 0.29, 0), scale: v(1, 1.18, 0.95))
+        part(sphere(0.11), ginger, r.body, at: v(0.083, 0.345, -0.012), scale: v(0.95, 1.05, 1.15))
+        part(sphere(0.11), dark, r.body, at: v(-0.08, 0.255, -0.05), scale: v(1, 1.05, 1.1))
+        part(sphere(0.07), ginger, r.body, at: v(-0.02, 0.4, -0.09), scale: v(1, 0.9, 0.9))
         // Head, cheeks, muzzle.
-        part(sphere(0.235), ginger, r.head, at: v(0, 0.2, 0), scale: v(1.1, 0.93, 0.94))
+        part(sphere(0.235), cream, r.head, at: v(0, 0.2, 0), scale: v(1.1, 0.93, 0.94))
+        part(sphere(0.165), ginger, r.head, at: v(0.106, 0.262, 0.018), scale: v(0.95, 0.95, 1.06))
+        part(sphere(0.15), dark, r.head, at: v(-0.12, 0.285, -0.03), scale: v(0.94, 0.9, 1.05))
         for sx: Float in [-1, 1] {
             part(sphere(0.1), cream, r.head, at: v(sx * 0.115, 0.13, 0.115), scale: v(1.05, 0.78, 0.85))
             part(sphere(0.052, seg: 24), cream, r.head, at: v(sx * 0.036, 0.125, 0.2), scale: v(1, 0.8, 0.82))
@@ -438,17 +438,12 @@ enum Showpieces {
         }
         part(sphere(0.03, seg: 16), cream, r.head, at: v(0, 0.092, 0.195), scale: v(1.1, 0.7, 0.9))
         part(sphere(0.02, seg: 16), pink, r.head, at: v(0, 0.158, 0.235), scale: v(1.25, 0.8, 0.7))
-        // Forehead marks.
-        for k in -1...1 {
-            part(capsule(0.012, k == 0 ? 0.1 : 0.075), stripe, r.head, at: v(Float(k) * 0.055, 0.365 - abs(Float(k)) * 0.012, 0.125 - abs(Float(k)) * 0.008),
-                 scale: v(1, 1, 0.6), rot: v(-0.75, 0, -Float(k) * 0.16))
-        }
         var ears: [SCNNode] = []
         for sx: Float in [1, -1] {
             let ear = SCNNode()
             ear.position = v(sx * 0.145, 0.34, -0.01)
             r.head.addChildNode(ear)
-            part(cone(0.012, 0.085, 0.16), ginger, ear, at: v(0, 0.06, 0), scale: v(1, 1, 0.55))
+            part(cone(0.012, 0.085, 0.16), sx > 0 ? ginger : dark, ear, at: v(0, 0.06, 0), scale: v(1, 1, 0.55))
             part(cone(0.006, 0.055, 0.115), pink, ear, at: v(0, 0.05, 0.028), scale: v(1, 1, 0.4))
             ears.append(ear)
         }
@@ -464,14 +459,14 @@ enum Showpieces {
         base.position = v(0, 0.17, -0.12)
         r.body.addChildNode(base)
         r.extras["tail"] = chain(base, count: 8, segment: 0.058, from: 0.034, to: 0.028,
-                                 materials: [ginger, ginger, stripe, ginger, ginger, stripe, stripe, dark])
-        for arm in [r.armPlus, r.armMinus] {
-            part(capsule(0.038, 0.2), ginger, arm, at: v(0, -0.085, 0))
+                                 materials: [cream, ginger, ginger, cream, ginger, ginger, dark, dark])
+        for (i, arm) in [r.armPlus, r.armMinus].enumerated() {
+            part(capsule(0.038, 0.2), i == 0 ? cream : ginger, arm, at: v(0, -0.085, 0))
             part(sphere(0.047), cream, arm, at: v(0, -0.185, 0.005))
             part(sphere(0.018, seg: 12), pink, arm, at: v(0, -0.2, 0.038), scale: v(1.1, 0.9, 0.5), shadow: false)
         }
-        for leg in [r.legPlus, r.legMinus] {
-            part(capsule(0.05, 0.2), ginger, leg, at: v(0, -0.06, 0))
+        for (i, leg) in [r.legPlus, r.legMinus].enumerated() {
+            part(capsule(0.05, 0.2), i == 0 ? ginger : cream, leg, at: v(0, -0.06, 0))
             part(sphere(0.06), cream, leg, at: v(0, -0.145, 0.035), scale: v(1, 0.55, 1.5))
         }
         let nose = SCNNode()
@@ -544,7 +539,7 @@ enum Showpieces {
         part(sphere(0.042, seg: 24), Mat.clay(UIColor(hex: 0xEBA98C), rough: 0.55), r.head, at: v(0, 0.165, 0.2))
         for sx: Float in [-1, 1] {
             part(sphere(0.045, seg: 20), skin, r.head, at: v(sx * 0.198, 0.18, 0), scale: v(0.5, 1, 0.8))
-            part(capsule(0.017, 0.085), white, r.head, at: v(sx * 0.078, 0.272, 0.165), rot: v(0, 0, .pi / 2 + sx * 0.22))
+            part(capsule(0.017, 0.085), white, r.head, at: v(sx * 0.08, 0.28, 0.163), rot: v(0, 0, .pi / 2 - sx * 0.2))
             let m1 = part(sphere(0.045, seg: 20), white, r.head, at: v(sx * 0.048, 0.118, 0.192), scale: v(1.45, 0.6, 0.6), rot: v(0, 0, -sx * 0.32))
             m1.name = "moustache"
             part(sphere(0.026, seg: 16), white, r.head, at: v(sx * 0.115, 0.098, 0.172), scale: v(1.4, 0.55, 0.6), rot: v(0, 0, sx * 0.35))
