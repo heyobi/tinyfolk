@@ -1,0 +1,36 @@
+name: App Review
+
+# Started by hand only. "state" just reads; "replace" swaps a version that is still waiting for review.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        type: choice
+        options: [state, replace]
+        default: state
+      from: { description: 'Version now waiting', default: '' }
+      to: { description: 'New version', default: '' }
+      build: { description: 'New build number', default: '' }
+
+concurrency: { group: app-review, cancel-in-progress: false }
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+      APP_ID: '6838158988'
+      FROM: ${{ inputs.from }}
+      TO: ${{ inputs.to }}
+      BUILD: ${{ inputs.build }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - if: inputs.action == 'state'
+        run: node scripts/asc.cjs review-state "$APP_ID"
+      - if: inputs.action == 'replace'
+        run: node scripts/asc.cjs replace-in-review "$APP_ID" "$FROM" "$TO" "$BUILD"

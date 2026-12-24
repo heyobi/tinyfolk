@@ -197,11 +197,73 @@ async function profile(serial, profileName) {
   output('profile_uuid', prof.attributes.uuid);
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/// Current versions and review submissions. Prints states only (the log is public).
+async function reviewState(appId) {
+  const v = await api('GET', `/v1/apps/${appId}/appStoreVersions?filter[platform]=IOS&limit=5&include=build`);
+  const s = await api('GET', `/v1/reviewSubmissions?filter[app]=${appId}&filter[platform]=IOS&limit=5`);
+  const builds = Object.fromEntries((v.included || []).filter((x) => x.type === 'builds').map((b) => [b.id, b.attributes.version]));
+  for (const x of v.data) {
+    console.log(`version ${x.attributes.versionString}: ${x.attributes.appStoreState}, build ${builds[x.relationships?.build?.data?.id] || '-'}, ${x.attributes.releaseType}`);
+  }
+  for (const x of s.data) console.log(`submission: ${x.attributes.state}`);
+  return { versions: v.data, submissions: s.data };
+}
+
+/// Replaces a version that is still waiting for review: withdraw, rename, attach the new build, submit again.
+/// Does nothing once Apple has started reviewing.
+async function replaceInReview(appId, from, to, buildNumber) {
+  const { versions, submissions } = await reviewState(appId);
+  const ver = versions.find((x) => [from, to].includes(x.attributes.versionString) && x.attributes.appStoreState !== 'READY_FOR_SALE');
+  if (!ver) fail(`No open version ${from} or ${to}.`);
+  const id = ver.id;
+  const b = await api('GET', `/v1/builds?filter[app]=${appId}&filter[version]=${buildNumber}&filter[preReleaseVersion.version]=${to}&limit=1`);
+  const build = b.data[0];
+  if (!build || build.attributes.processingState !== 'VALID') fail(`Build ${buildNumber} (${to}) is not ready.`);
+
+  const open = submissions.find((x) => !['COMPLETE', 'CANCELING'].includes(x.attributes.state));
+  if (open && open.attributes.state !== 'WAITING_FOR_REVIEW' && open.attributes.state !== 'READY_FOR_REVIEW') {
+    fail(`Review is ${open.attributes.state}: left alone.`);
+  }
+  if (open && open.attributes.state === 'WAITING_FOR_REVIEW') {
+    await api('PATCH', `/v1/reviewSubmissions/${open.id}`, { data: { type: 'reviewSubmissions', id: open.id, attributes: { canceled: true } } });
+    console.log('withdrawn');
+  }
+  const editable = ['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'];
+  let state = '';
+  for (let i = 0; i < 40; i++) {
+    state = (await api('GET', `/v1/appStoreVersions/${id}`)).data.attributes.appStoreState;
+    if (editable.includes(state)) break;
+    await sleep(5000);
+  }
+  console.log(`version is ${state}`);
+  if (!editable.includes(state)) fail('The version did not become editable; nothing was submitted.');
+
+  await api('PATCH', `/v1/appStoreVersions/${id}`, { data: { type: 'appStoreVersions', id, attributes: { versionString: to, releaseType: 'AFTER_APPROVAL' } } });
+  await api('PATCH', `/v1/appStoreVersions/${id}/relationships/build`, { data: { type: 'builds', id: build.id } });
+  const rd = (await api('GET', `/v1/appStoreVersions/${id}/appStoreReviewDetail`)).data;
+  const notes = (rd.attributes.notes || '').split(from).join(to);
+  await api('PATCH', `/v1/appStoreReviewDetails/${rd.id}`, { data: { type: 'appStoreReviewDetails', id: rd.id, attributes: { notes } } });
+  console.log(`renamed to ${to}, build ${buildNumber} attached, review note updated`);
+
+  const sub = open && open.attributes.state === 'READY_FOR_REVIEW' ? open
+    : (await api('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: appId } } } } })).data;
+  await api('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: {
+    reviewSubmission: { data: { type: 'reviewSubmissions', id: sub.id } }, appStoreVersion: { data: { type: 'appStoreVersions', id } } } } });
+  await api('PATCH', `/v1/reviewSubmissions/${sub.id}`, { data: { type: 'reviewSubmissions', id: sub.id, attributes: { submitted: true } } });
+  console.log('submitted');
+  await sleep(5000);
+  await reviewState(appId);
+}
+
 const [cmd, ...args] = process.argv.slice(2);
 const commands = {
   'ensure-app': () => ensureApp(),
   'next-build-number': () => nextBuildNumber(args[0], args[1]),
   profile: () => profile(args[0], args[1]),
+  'review-state': () => reviewState(args[0]),
+  'replace-in-review': () => replaceInReview(...args),
 };
 if (!commands[cmd]) fail(`Bilinmeyen komut: ${cmd}`);
 commands[cmd]().catch((e) => fail(e.message));
